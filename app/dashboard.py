@@ -19,7 +19,7 @@ def init_db():
     conn = sqlite3.connect('simtele_risk.db')
     c = conn.cursor()
     
-    # Tabla 1: Simulaciones (ya la tenías)
+    # Tabla 1: Simulaciones
     c.execute('''CREATE TABLE IF NOT EXISTS simulaciones
                  (id INTEGER PRIMARY KEY AUTOINCREMENT, 
                   fecha TEXT, 
@@ -27,7 +27,7 @@ def init_db():
                   v0 REAL, tr REAL, a REAL, d_disp REAL, 
                   d_analitica REAL, d_numerica REAL, error_rel REAL)''')
     
-    # Tabla 2: Líneas del Teleférico (NUEVA)
+    # Tabla 2: Líneas del Teleférico
     c.execute('''CREATE TABLE IF NOT EXISTS lineas_teleferico
                  (id_linea INTEGER PRIMARY KEY, 
                   nombre TEXT, 
@@ -36,7 +36,6 @@ def init_db():
                   estado_frenos TEXT, 
                   ultimo_mantenimiento TEXT)''')
     
-    # Insertar datos simulados si la tabla está vacía
     c.execute('SELECT COUNT(*) FROM lineas_teleferico')
     if c.fetchone()[0] == 0:
         lineas = [
@@ -65,11 +64,15 @@ init_db()
 
 st.set_page_config(page_title="SIMTELE-RISK", page_icon="🚡", layout="wide")
 
-# --- MENÚ LATERAL ---
+# --- MENÚ LATERAL --- (ESTO ES LO QUE SE HABÍA BORRADO)
 if 'menu' not in st.session_state:
     st.session_state.menu = "Inicio"
 
 opciones_menu = ["Inicio", "Módulo 1: Detención", "Módulo 2: Deterioro", "Módulo 3: Oscilaciones", "Módulo 4: Sensores", "🚠 Gestión de Líneas", "🤖 Predicción IA", "Historial"]
+menu = st.sidebar.radio("Navegación", opciones_menu, index=opciones_menu.index(st.session_state.menu))
+st.session_state.menu = menu
+# ---------------------------------------------------------
+
 # ==========================================
 # INICIO: PANEL DE CONTROL GLOBAL
 # ==========================================
@@ -137,7 +140,6 @@ if menu == "Inicio":
 elif menu == "Módulo 1: Detención":
     st.markdown("<h1 style='font-family: Courier New; color: #58a6ff;'>🛑 Consola 01 // Detención de Emergencia</h1>", unsafe_allow_html=True)
     
-    # --- PANEL EXPLICATIVO DE MÉTODOS NUMÉRICOS ---
     with st.expander("📚 Ver Fundamento Numérico y Fórmulas Matemáticas", expanded=False):
         st.markdown("""
         ### 🧮 Herramientas Numéricas en esta Consola
@@ -162,7 +164,6 @@ elif menu == "Módulo 1: Detención":
     
     st.divider()
 
-    # 1. Controles en la barra lateral
     st.sidebar.subheader("Parámetros del Tramo")
     tipo_tramo = st.sidebar.radio("Dirección del Tramo:", ["Bajada (Gravedad en contra)", "Subida (Gravedad a favor)"])
     pendiente = st.sidebar.slider("Pendiente del tramo (°)", 0.0, 30.0, 15.0)
@@ -184,19 +185,16 @@ elif menu == "Módulo 1: Detención":
     
     ejecutar = st.sidebar.button("▶ GUARDAR EN HISTORIAL", type="primary", use_container_width=True)
 
-    # 2. Lógica física con gravedad
     g = 9.81
     theta = np.radians(pendiente)
     
-    # Si es bajada, la gravedad resta frenado. Si es subida, suma.
     if "Bajada" in tipo_tramo:
-        a_efectiva = max(0.1, a_freno - g * np.sin(theta)) # Evitamos desaceleración negativa
+        a_efectiva = max(0.1, a_freno - g * np.sin(theta))
         gravedad_texto = "en contra (aumenta distancia)"
     else:
         a_efectiva = a_freno + g * np.sin(theta)
         gravedad_texto = "a favor (reduce distancia)"
 
-    # Solución analítica referencial (aproximada para pendiente constante)
     d_ana = (v0 * tr) + (v0**2 / (2*a_efectiva))
     t_ana = tr + (v0/a_efectiva)
     
@@ -216,7 +214,6 @@ elif menu == "Módulo 1: Detención":
         guardar_simulacion(f"{escenario} - {tipo_tramo.split()[0]}", v0, tr, a_efectiva, d_disp, d_ana, d_num, err_rel)
         st.toast("✅ Guardado", icon="💾")
 
-    # 3. Renderizado Visual (Solo lo que el operador ve)
     st.info(f"**Análisis Físico:** En este tramo de {tipo_tramo.lower()}, la gravedad actúa {gravedad_texto}. La desaceleración efectiva es de **{a_efectiva:.2f} m/s²** (vs {a_freno} nominales).")
     
     if margen > 5.0: 
@@ -243,6 +240,7 @@ elif menu == "Módulo 1: Detención":
     
     with st.expander("📋 Ver Tabla de Discretización (RK4)"):
         st.dataframe(pd.DataFrame({"Iter": range(1, 11), "t (s)": t_vals[:10], "x (m)": x_vals[:10], "v (m/s)": v_vals[:10]}), use_container_width=True, hide_index=True)
+
 # ==========================================
 # MÓDULO 2: DETERIORO Y CALIBRACIÓN (INTEGRADO)
 # ==========================================
@@ -252,7 +250,6 @@ elif menu == "Módulo 2: Deterioro":
     herramienta = st.radio("Selecciona la Herramienta:", ["Predicción de Mantenimiento (Raíces)", "Calibración de Sensores (Sistemas Lineales)"], horizontal=True)
     st.divider()
 
-    # --- PARTE A: RAÍCES ---
     if herramienta == "Predicción de Mantenimiento (Raíces)":
         with st.expander("📚 Ver Fundamento Numérico (Raíces)", expanded=False):
             st.markdown("""
@@ -315,7 +312,6 @@ elif menu == "Módulo 2: Deterioro":
             with st.expander("📋 Ver Tabla de Iteraciones"):
                 st.dataframe(pd.DataFrame(hist, columns=["Iter", "t", "f(t)", "Error"]), use_container_width=True, hide_index=True)
 
-    # --- PARTE B: SISTEMAS LINEALES ---
     else:
         with st.expander("📚 Ver Fundamento Numérico (Sistemas Lineales)", expanded=False):
             st.markdown("""
@@ -500,26 +496,21 @@ elif menu == "🚠 Gestión de Líneas":
     st.markdown("<h1 style='font-family: Courier New; color: #58a6ff;'>🚠 Centro de Gestión de Líneas</h1>", unsafe_allow_html=True)
     st.write("Administración de flotas, estado de frenos y programación de mantenimiento por línea.")
     
-    # 1. Cargar datos de la base de datos
     conn = sqlite3.connect('simtele_risk.db')
     df_lineas = pd.read_sql_query("SELECT * FROM lineas_teleferico", conn)
     conn.close()
     
-    # 2. Mostrar tabla general
     st.markdown("### Estado General de la Red de Teleférico")
     st.dataframe(df_lineas, use_container_width=True, hide_index=True)
     
     st.divider()
     
-    # 3. Simulador de Mantenimiento
     st.markdown("### Programar Mantenimiento Preventivo")
     st.write("Selecciona una línea para calcular el desgaste de sus frenos basado en la pendiente y la longitud.")
     
     col1, col2 = st.columns(2)
     with col1:
         linea_seleccionada = st.selectbox("Seleccione la Línea:", df_lineas['nombre'].tolist())
-        
-        # Obtener datos de la línea elegida
         datos_linea = df_lineas[df_lineas['nombre'] == linea_seleccionada].iloc[0]
         
         st.info(f"**Longitud:** {datos_linea['longitud_km']} km | **Pendiente Promedio:** {datos_linea['pendiente_promedio']}°")
@@ -529,7 +520,6 @@ elif menu == "🚠 Gestión de Líneas":
         st.markdown("#### Simulación de Desgaste")
         st.write("El desgaste es mayor si la línea es más larga y empinada.")
         
-        # Lógica simple de desgaste (puede ser más compleja)
         desgaste_estimado = (datos_linea['longitud_km'] * 0.1) + (datos_linea['pendiente_promedio'] * 0.05)
         
         st.metric("Índice de Desgaste (0-10)", f"{desgaste_estimado:.2f}")
@@ -542,16 +532,15 @@ elif menu == "🚠 Gestión de Líneas":
             st.success("🟢 **ÓPTIMO:** Sin riesgos de desgaste.")
             
         if st.button("▶ REGISTRAR MANTENIMIENTO", type="primary", use_container_width=True):
-            # Aquí podrías actualizar la fecha de mantenimiento en la BD
             st.toast(f"✅ Mantenimiento registrado para {linea_seleccionada}", icon="🔧")
             st.success("Fecha de último mantenimiento actualizada a hoy (Simulación).")
+
 # ==========================================
 # PREDICCIÓN IA (CON DISEÑO DE CENTRO DE COMANDOS)
 # ==========================================
 elif menu == "🤖 Predicción IA":
     st.markdown("<h1 style='font-family: Courier New; color: #58a6ff;'>🤖 Consola 05 // Predicción con Machine Learning</h1>", unsafe_allow_html=True)
     
-    # --- PANEL EXPLICATIVO ---
     with st.expander("📚 Ver Fundamento de Machine Learning", expanded=False):
         st.markdown("""
         ### 🧠 ¿Por qué usar IA en un Centro de Comandos?
@@ -573,12 +562,10 @@ elif menu == "🤖 Predicción IA":
     
     st.divider()
 
-    # 1. Cargar modelo
     try:
         ruta_modelo = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'src', 'numerical_engine', 'ml_models', 'modelo_rf.pkl'))
         modelo = joblib.load(ruta_modelo)
         
-        # 2. Parámetros (Simulación automática)
         escenario = st.sidebar.selectbox("Escenario de Prueba", ["NORMAL", "ESTRÉS", "MAL CONDICIONADO"])
         
         if escenario == "NORMAL":
@@ -593,19 +580,15 @@ elif menu == "🤖 Predicción IA":
         a_ia = st.sidebar.number_input("Desaceleración (m/s²)", value=a_def)
         d_disp_ia = st.sidebar.number_input("Distancia disponible (m)", value=d_def)
         
-        # Botón para guardar en historial (igual que en los otros módulos)
         ejecutar_ia = st.sidebar.button("▶ GUARDAR PREDICCIÓN EN HISTORIAL", type="primary", use_container_width=True)
         
-        # 3. Predicción Automática
         entrada = np.array([[v0_ia, tr_ia, a_ia, d_disp_ia]])
         prediccion = modelo.predict(entrada)[0]
         
         if ejecutar_ia:
-            # Guardamos en la base de datos
             guardar_simulacion(f"IA - {escenario}", v0_ia, tr_ia, a_ia, d_disp_ia, prediccion, prediccion, 0.0)
             st.toast("✅ Predicción guardada en el historial", icon="💾")
             
-        # 4. Semáforo de Riesgo
         margen_ia = d_disp_ia - prediccion
         
         if margen_ia > 5.0: 
@@ -618,19 +601,16 @@ elif menu == "🤖 Predicción IA":
         if escenario == "MAL CONDICIONADO":
             st.warning("⚠️ **Análisis de IA:** En este escenario extremo, la IA extrapola datos fuera del rango de entrenamiento, demostrando la importancia de una buena base de datos.")
             
-        # 5. Métricas
         c1, c2 = st.columns(2)
         c1.metric("Distancia Predicha por IA", f"{prediccion:.2f} m")
         c2.metric("Margen de Seguridad", f"{margen_ia:.2f} m", delta_color="inverse")
         
-        # 6. Gráfico de Importancia
         plt.style.use('dark_background')
         fig, ax = plt.subplots(figsize=(10, 4))
         
         importancias = modelo.feature_importances_
         variables = ['Velocidad Inicial', 'T. Reacción', 'Desaceleración', 'Distancia Disp.']
         
-        # Colores condicionales
         colors = ['#f85149' if imp > 0.4 else '#58a6ff' for imp in importancias]
         
         ax.barh(variables, importancias, color=colors)
@@ -643,7 +623,6 @@ elif menu == "🤖 Predicción IA":
             
         st.pyplot(fig)
         
-        # 7. Tabla de Datos de Entrada
         with st.expander("📋 Ver Datos de Entrada (Telemetría)"):
             df_input = pd.DataFrame({
                 "Parámetro": ["Velocidad Inicial", "Tiempo de Reacción", "Desaceleración", "Distancia Disponible"],
