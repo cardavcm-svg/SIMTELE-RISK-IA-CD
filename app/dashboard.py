@@ -51,109 +51,116 @@ init_db()
 st.set_page_config(page_title="SIMTELE-RISK", page_icon="🚡", layout="wide")
 
 # ==========================================
-# CSS GLOBAL: MODO OSCURO PROFESIONAL
+# CSS GLOBAL: ESTILO GLASSMORPHISM OSCURO
 # ==========================================
 st.markdown("""
     <style>
     @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap');
     
-    /* Fondo general oscuro profundo */
+    /* Fondo general oscuro con gradiente sutil */
     .stApp { 
-        background-color: #0E1117; 
-        color: #E6EDF3; /* Letras claras para contrastar */
+        background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+        color: #e2e8f0; 
         font-family: 'Share Tech Mono', monospace; 
     }
     
-    /* Sidebar oscuro */
-    [data-testid="stSidebar"] { background-color: #161B22; border-right: 1px solid #30363D; }
-    [data-testid="stSidebar"] * { color: #E6EDF3 !important; }
+    /* Sidebar estilo cristal */
+    [data-testid="stSidebar"] { 
+        background-color: rgba(15, 23, 42, 0.8); 
+        backdrop-filter: blur(10px);
+        border-right: 1px solid rgba(255, 255, 255, 0.1); 
+    }
+    [data-testid="stSidebar"] * { color: #e2e8f0 !important; }
 
-    /* Títulos principales en Azul Neón */
+    /* Títulos principales */
     h1, h2, h3 { 
         font-family: 'Share Tech Mono', monospace; 
-        color: #58A6FF !important; 
+        color: #38bdf8 !important; 
         text-transform: uppercase; 
-        text-shadow: 0 0 5px rgba(88, 166, 255, 0.3);
+        letter-spacing: 1px;
     }
     
-    /* Tarjetas de métricas */
+    /* Tarjetas de métricas Glassmorphism */
     div[data-testid="metric-container"] {
-        background-color: #161B22; 
-        border: 1px solid #30363D; 
-        border-left: 5px solid #00FFCC; /* Neón verde/cyan */
-        border-radius: 8px; 
+        background: rgba(30, 41, 59, 0.7); 
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.1); 
+        border-radius: 12px; 
         padding: 15px; 
-        box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+        box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
     }
-    /* Forzar letras blancas en métricas (arregla el bug de la imagen) */
     div[data-testid="metric-container"] label, 
     div[data-testid="metric-container"] div[data-testid="stMetricValue"],
     div[data-testid="metric-container"] div[data-testid="stMetricDelta"] > div {
         color: #FFFFFF !important;
     }
     
-    /* Botones con efecto Neón */
+    /* Botones estilo Neón moderno */
     .stButton>button {
-        background-color: #21262D; 
-        color: #58A6FF; 
-        border: 1px solid #30363D;
-        border-radius: 6px; 
+        background: rgba(56, 189, 248, 0.1); 
+        color: #38bdf8; 
+        border: 1px solid #38bdf8;
+        border-radius: 8px; 
         font-family: 'Share Tech Mono', monospace; 
         font-weight: bold;
         transition: all 0.3s ease; 
         width: 100%;
+        box-shadow: 0 0 10px rgba(56, 189, 248, 0.2);
     }
     .stButton>button:hover { 
-        background-color: #58A6FF; 
-        color: #0E1117; 
-        border-color: #58A6FF; 
-        box-shadow: 0 0 15px rgba(88, 166, 255, 0.5);
+        background: #38bdf8; 
+        color: #0f172a; 
+        box-shadow: 0 0 20px rgba(56, 189, 248, 0.6);
     }
     
-    /* Cajas de las tarjetas de Inicio */
+    /* Tarjetas de Inicio */
     .module-card {
-        background-color: #161B22; 
-        padding: 20px; 
-        border-radius: 8px; 
-        border: 1px solid #30363D;
-        transition: transform 0.2s, box-shadow 0.2s; 
+        background: rgba(30, 41, 59, 0.6); 
+        backdrop-filter: blur(10px);
+        padding: 25px; 
+        border-radius: 16px; 
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        transition: transform 0.3s, box-shadow 0.3s; 
         text-align: center; 
-        margin-bottom: 15px; 
+        margin-bottom: 20px; 
         height: 100%;
     }
     .module-card:hover { 
-        transform: translateY(-5px); 
-        box-shadow: 0 8px 20px rgba(0,0,0,0.6); 
+        transform: translateY(-8px); 
+        box-shadow: 0 15px 30px rgba(0, 0, 0, 0.5); 
     }
     
-    /* Colores de neón específicos para cada módulo (Teoría del Color) */
-    .modulo-detencion .module-card { border-top: 5px solid #FF3333; } /* Rojo */
-    .modulo-deterioro .module-card { border-top: 5px solid #FFAA00; } /* Amarillo */
-    .modulo-oscilacion .module-card { border-top: 5px solid #00CC66; } /* Verde */
-    .modulo-sensores .module-card { border-top: 5px solid #9933FF; } /* Púrpura */
-    .modulo-lineas .module-card { border-top: 5px solid #00CCFF; } /* Cyan */
-    .modulo-ia .module-card { border-top: 5px solid #FF00FF; } /* Magenta */
+    /* Colores de módulos */
+    .modulo-detencion .module-card { border-top: 4px solid #ef4444; }
+    .modulo-deterioro .module-card { border-top: 4px solid #f59e0b; }
+    .modulo-oscilacion .module-card { border-top: 4px solid #10b981; }
+    .modulo-sensores .module-card { border-top: 4px solid #8b5cf6; }
+    .modulo-lineas .module-card { border-top: 4px solid #0ea5e9; }
+    .modulo-ia .module-card { border-top: 4px solid #d946ef; }
 
-    .module-icon { font-size: 50px; margin-bottom: 10px; }
-    .module-title { font-weight: bold; font-size: 18px; color: #FFFFFF; margin-bottom: 5px; }
-    .module-desc { font-size: 14px; color: #8B949E; }
+    .module-icon { font-size: 50px; margin-bottom: 15px; }
+    .module-title { font-weight: bold; font-size: 20px; color: #FFFFFF; margin-bottom: 8px; }
+    .module-desc { font-size: 14px; color: #94a3b8; }
     
-    /* Banner de inicio con imagen y degradado oscuro */
+    /* Banner Principal */
     .banner {
-        background-image: linear-gradient(rgba(14, 17, 23, 0.8), rgba(14, 17, 23, 0.9)), url('https://images.unsplash.com/photo-1542385262-cdf830755216?auto=format&fit=crop&w=1500&q=80');
+        background: linear-gradient(rgba(15, 23, 42, 0.7), rgba(15, 23, 42, 0.9)), url('https://images.unsplash.com/photo-1542385262-cdf830755216?auto=format&fit=crop&w=1500&q=80');
         background-size: cover; 
         background-position: center; 
-        border-radius: 12px; 
-        padding: 50px;
+        border-radius: 16px; 
+        padding: 60px;
         margin-bottom: 30px; 
-        color: white; 
-        border: 1px solid #30363D;
+        border: 1px solid rgba(255,255,255,0.1);
         text-align: center;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.5);
     }
     
-    /* Estilo de los Expanders (Pestañas explicativas) */
-    .streamlit-expanderHeader { color: #58A6FF !important; font-size: 16px; font-weight: bold; }
-    .streamlit-expanderContent { background-color: #161B22; border: 1px solid #30363D; }
+    /* Expanders estilo cristal */
+    .streamlit-expanderHeader { color: #38bdf8 !important; font-size: 16px; font-weight: bold; }
+    .streamlit-expanderContent { background: rgba(30, 41, 59, 0.7); border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); }
+    
+    /* Dataframes estilo oscuro */
+    [data-testid="stDataFrame"] { background-color: rgba(30, 41, 59, 0.7); border-radius: 8px; }
     </style>
 """, unsafe_allow_html=True)
 
@@ -169,7 +176,7 @@ st.session_state.menu = menu
 # INICIO
 # ==========================================
 if menu == "Inicio":
-    st.markdown('<div class="banner"><h1>🚡 Centro de Comandos: SIMTELE-RISK</h1><h3 style="color:#00FFCC !important;">SISTEMA OPERATIVO | MONITOREO EN TIEMPO REAL</h3></div>', unsafe_allow_html=True)
+    st.markdown('<div class="banner"><h1 style="color: #FFFFFF; text-shadow: 0 0 15px #38bdf8;">🚡 Centro de Comandos: SIMTELE-RISK</h1><h3 style="color: #38bdf8; margin-top: 10px;">SISTEMA OPERATIVO | MONITOREO EN TIEMPO REAL</h3></div>', unsafe_allow_html=True)
     
     st.subheader("📊 Telemetría General")
     col1, col2, col3, col4 = st.columns(4)
@@ -222,7 +229,7 @@ if menu == "Inicio":
 # MÓDULO 1: DETENCIÓN
 # ==========================================
 elif menu == "Módulo 1: Detención":
-    st.markdown("<h1 style='color: #FF3333 !important;'>🛑 Consola 01 // Detención de Emergencia</h1>", unsafe_allow_html=True)
+    st.markdown("<h1 style='color: #ef4444 !important; text-shadow: 0 0 10px rgba(239,68,68,0.5);'>🛑 Consola 01 // Detención de Emergencia</h1>", unsafe_allow_html=True)
     
     with st.expander("📚 Ver Fundamento Numérico y Fórmulas Matemáticas", expanded=False):
         st.markdown("""
@@ -294,27 +301,39 @@ elif menu == "Módulo 1: Detención":
 
     st.info(f"**Análisis Físico:** La gravedad actúa {gravedad_texto}. Desaceleración efectiva: **{a_efectiva:.2f} m/s²**.")
     
-    # Colores Semáforo Neón
-    if margen > 5.0: st.markdown(f'<div style="background-color:#0F3D22; padding:20px; border-radius:8px; border-left:10px solid #00FFCC; font-weight:bold; color:#00FFCC; margin-bottom:20px;">🟢 SISTEMA SEGURO // Margen: {margen:.2f} m</div>', unsafe_allow_html=True)
-    elif margen > 0: st.markdown(f'<div style="background-color:#3D2E0F; padding:20px; border-radius:8px; border-left:10px solid #FFAA00; font-weight:bold; color:#FFAA00; margin-bottom:20px;">🟡 PRECAUCIÓN // Margen: {margen:.2f} m</div>', unsafe_allow_html=True)
-    else: st.markdown(f'<div style="background-color:#3D0F0F; padding:20px; border-radius:8px; border-left:10px solid #FF3333; font-weight:bold; color:#FF3333; margin-bottom:20px;">🔴 PELIGRO // Déficit: {abs(margen):.2f} m</div>', unsafe_allow_html=True)
+    # Semáforos Glassmorphism
+    if margen > 5.0: st.markdown(f'<div style="background: rgba(16, 185, 129, 0.2); backdrop-filter: blur(5px); border: 1px solid #10b981; padding:20px; border-radius:8px; border-left:8px solid #10b981; font-weight:bold; color:#10b981; margin-bottom:20px;">🟢 SISTEMA SEGURO // Margen: {margen:.2f} m</div>', unsafe_allow_html=True)
+    elif margen > 0: st.markdown(f'<div style="background: rgba(245, 158, 11, 0.2); backdrop-filter: blur(5px); border: 1px solid #f59e0b; padding:20px; border-radius:8px; border-left:8px solid #f59e0b; font-weight:bold; color:#f59e0b; margin-bottom:20px;">🟡 PRECAUCIÓN // Margen: {margen:.2f} m</div>', unsafe_allow_html=True)
+    else: st.markdown(f'<div style="background: rgba(239, 68, 68, 0.2); backdrop-filter: blur(5px); border: 1px solid #ef4444; padding:20px; border-radius:8px; border-left:8px solid #ef4444; font-weight:bold; color:#ef4444; margin-bottom:20px;">🔴 PELIGRO // Déficit: {abs(margen):.2f} m</div>', unsafe_allow_html=True)
         
     c1, c2, c3, c4 = st.columns(4)
     c1.metric("Distancia Analítica", f"{d_ana:.2f} m"); c2.metric("Distancia RK4", f"{d_num:.2f} m"); c3.metric("Tiempo", f"{t_num:.2f} s"); c4.metric("Error", f"{err_rel:.4f} %")
     
+    # Gráficos
     plt.style.use('dark_background')
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14, 4))
-    fig.patch.set_facecolor('#0E1117')
-    ax1.set_facecolor('#161B22'); ax2.set_facecolor('#161B22')
-    ax1.plot(t_vals, v_vals, color='#FF3333', linewidth=3); ax1.set_title('Perfil de Velocidad (RK4)', fontweight='bold'); ax1.grid(True, linestyle='--', alpha=0.3)
-    ax2.plot(t_vals, x_vals, color='#58A6FF', linewidth=3); ax2.axhline(y=d_disp, color='#FF3333', linestyle='--', linewidth=2, label='Límite'); ax2.set_title('Perfil de Posición', fontweight='bold'); ax2.grid(True, linestyle='--', alpha=0.3); ax2.legend()
+    fig.patch.set_facecolor('#0f172a')
+    ax1.set_facecolor('#1e293b'); ax2.set_facecolor('#1e293b')
+    ax1.plot(t_vals, v_vals, color='#ef4444', linewidth=3); ax1.set_title('Perfil de Velocidad (RK4)', fontweight='bold'); ax1.grid(True, linestyle='--', alpha=0.3)
+    ax2.plot(t_vals, x_vals, color='#38bdf8', linewidth=3); ax2.axhline(y=d_disp, color='#ef4444', linestyle='--', linewidth=2, label='Límite'); ax2.set_title('Perfil de Posición', fontweight='bold'); ax2.grid(True, linestyle='--', alpha=0.3); ax2.legend()
     st.pyplot(fig)
+
+    # TABLA RECUPERADA
+    with st.expander("📋 Ver Tabla de Discretización (Iteraciones del Método)"):
+        st.write(f"Método: Runge-Kutta 4 | Paso de integración (h) = {paso}")
+        df_pasos = pd.DataFrame({
+            "Iteración": range(1, 11),
+            "Tiempo t (s)": t_vals[:10],
+            "Posición x (m)": x_vals[:10],
+            "Velocidad v (m/s)": v_vals[:10]
+        })
+        st.dataframe(df_pasos, use_container_width=True, hide_index=True)
 
 # ==========================================
 # MÓDULO 2: DETERIORO
 # ==========================================
 elif menu == "Módulo 2: Deterioro":
-    st.markdown("<h1 style='color: #FFAA00 !important;'>⚙️ Consola 02 // Deterioro y Calibración</h1>", unsafe_allow_html=True)
+    st.markdown("<h1 style='color: #f59e0b !important; text-shadow: 0 0 10px rgba(245,158,11,0.5);'>⚙️ Consola 02 // Deterioro y Calibración</h1>", unsafe_allow_html=True)
     
     with st.expander("📚 Ver Fundamento Numérico (Raíces y Sistemas)", expanded=False):
         st.markdown("""
@@ -359,19 +378,25 @@ elif menu == "Módulo 2: Deterioro":
         
         if isinstance(hist, str): st.error(f"🔴 FALLO: {hist}")
         else:
-            if raiz < 20.0: st.markdown(f'<div style="background-color:#3D0F0F; padding:20px; border-radius:8px; border-left:10px solid #FF3333; font-weight:bold; color:#FF3333; margin-bottom:20px;">🔴 ALERTA: Inspección en {raiz:.2f} días.</div>', unsafe_allow_html=True)
-            elif raiz < 60.0: st.markdown(f'<div style="background-color:#3D2E0F; padding:20px; border-radius:8px; border-left:10px solid #FFAA00; font-weight:bold; color:#FFAA00; margin-bottom:20px;">🟡 PRECAUCIÓN: Inspección en {raiz:.2f} días.</div>', unsafe_allow_html=True)
-            else: st.markdown(f'<div style="background-color:#0F3D22; padding:20px; border-radius:8px; border-left:10px solid #00FFCC; font-weight:bold; color:#00FFCC; margin-bottom:20px;">🟢 ÓPTIMO: Margen de {raiz:.2f} días.</div>', unsafe_allow_html=True)
+            if raiz < 20.0: st.markdown(f'<div style="background: rgba(239, 68, 68, 0.2); border: 1px solid #ef4444; padding:20px; border-radius:8px; border-left:8px solid #ef4444; font-weight:bold; color:#ef4444; margin-bottom:20px;">🔴 ALERTA: Inspección en {raiz:.2f} días.</div>', unsafe_allow_html=True)
+            elif raiz < 60.0: st.markdown(f'<div style="background: rgba(245, 158, 11, 0.2); border: 1px solid #f59e0b; padding:20px; border-radius:8px; border-left:8px solid #f59e0b; font-weight:bold; color:#f59e0b; margin-bottom:20px;">🟡 PRECAUCIÓN: Inspección en {raiz:.2f} días.</div>', unsafe_allow_html=True)
+            else: st.markdown(f'<div style="background: rgba(16, 185, 129, 0.2); border: 1px solid #10b981; padding:20px; border-radius:8px; border-left:8px solid #10b981; font-weight:bold; color:#10b981; margin-bottom:20px;">🟢 ÓPTIMO: Margen de {raiz:.2f} días.</div>', unsafe_allow_html=True)
                 
             c1, c2, c3 = st.columns(3)
             c1.metric("Tiempo al Umbral", f"{raiz:.4f} días"); c2.metric("Iteraciones", it); c3.metric("Método", metodo)
             
             plt.style.use('dark_background')
             fig, ax = plt.subplots(figsize=(10, 4))
-            fig.patch.set_facecolor('#0E1117'); ax.set_facecolor('#161B22')
+            fig.patch.set_facecolor('#0f172a'); ax.set_facecolor('#1e293b')
             t_plot = np.linspace(0, max(100, raiz + 20), 200)
-            ax.plot(t_plot, f(t_plot), color='#FFAA00', linewidth=3); ax.axhline(y=0, color='#FF3333', linestyle='--'); ax.scatter([raiz], [0], color='#00FFCC', s=150, zorder=5); ax.set_title('Convergencia de la Raíz', fontweight='bold'); ax.grid(True, linestyle='--', alpha=0.3)
+            ax.plot(t_plot, f(t_plot), color='#f59e0b', linewidth=3); ax.axhline(y=0, color='#ef4444', linestyle='--'); ax.scatter([raiz], [0], color='#10b981', s=150, zorder=5); ax.set_title('Convergencia de la Raíz', fontweight='bold'); ax.grid(True, linestyle='--', alpha=0.3)
             st.pyplot(fig)
+
+            # TABLA RECUPERADA
+            with st.expander("📋 Ver Tabla de Iteraciones"):
+                st.write(f"Método: {metodo} | Tolerancia: 1e-5")
+                df_res = pd.DataFrame(hist, columns=["Iteración", "t (aprox)", "f(t)", "Error Absoluto"])
+                st.dataframe(df_res, use_container_width=True, hide_index=True)
 
     else:
         st.markdown("### Calibración de Sensores (\(Ax = b\))")
@@ -402,7 +427,7 @@ elif menu == "Módulo 2: Deterioro":
 # MÓDULO 3: OSCILACIONES
 # ==========================================
 elif menu == "Módulo 3: Oscilaciones":
-    st.markdown("<h1 style='color: #00CC66 !important;'>🌬️ Consola 03 // Oscilaciones por Viento</h1>", unsafe_allow_html=True)
+    st.markdown("<h1 style='color: #10b981 !important; text-shadow: 0 0 10px rgba(16,185,129,0.5);'>🌬️ Consola 03 // Oscilaciones por Viento</h1>", unsafe_allow_html=True)
     
     with st.expander("📚 Ver Fundamento Numérico y Fórmulas Matemáticas", expanded=False):
         st.markdown("""
@@ -433,25 +458,35 @@ elif menu == "Módulo 3: Oscilaciones":
     f_viento = (lambda t: np.sign(np.sin(w*t))*A) if escenario=="MAL CONDICIONADO" else (lambda t: abs(A*np.sin(w*t)))
     val_trap = trapecio(f_viento, 0, T, n); val_simp = simpson_13(f_viento, 0, T, n); val_romb, _ = romberg(f_viento, 0, T, 5)
         
-    if val_romb > 40.0: st.markdown(f'<div style="background-color:#3D0F0F; padding:20px; border-radius:8px; border-left:10px solid #FF3333; font-weight:bold; color:#FF3333; margin-bottom:20px;">🔴 ALERTA: Balanceo crítico ({val_romb:.2f} m).</div>', unsafe_allow_html=True)
-    elif val_romb > 20.0: st.markdown(f'<div style="background-color:#3D2E0F; padding:20px; border-radius:8px; border-left:10px solid #FFAA00; font-weight:bold; color:#FFAA00; margin-bottom:20px;">🟡 PRECAUCIÓN: Oscilación moderada ({val_romb:.2f} m).</div>', unsafe_allow_html=True)
-    else: st.markdown(f'<div style="background-color:#0F3D22; padding:20px; border-radius:8px; border-left:10px solid #00FFCC; font-weight:bold; color:#00FFCC; margin-bottom:20px;">🟢 SEGURO: Desplazamiento controlado ({val_romb:.2f} m).</div>', unsafe_allow_html=True)
+    if val_romb > 40.0: st.markdown(f'<div style="background: rgba(239, 68, 68, 0.2); border: 1px solid #ef4444; padding:20px; border-radius:8px; border-left:8px solid #ef4444; font-weight:bold; color:#ef4444; margin-bottom:20px;">🔴 ALERTA: Balanceo crítico ({val_romb:.2f} m).</div>', unsafe_allow_html=True)
+    elif val_romb > 20.0: st.markdown(f'<div style="background: rgba(245, 158, 11, 0.2); border: 1px solid #f59e0b; padding:20px; border-radius:8px; border-left:8px solid #f59e0b; font-weight:bold; color:#f59e0b; margin-bottom:20px;">🟡 PRECAUCIÓN: Oscilación moderada ({val_romb:.2f} m).</div>', unsafe_allow_html=True)
+    else: st.markdown(f'<div style="background: rgba(16, 185, 129, 0.2); border: 1px solid #10b981; padding:20px; border-radius:8px; border-left:8px solid #10b981; font-weight:bold; color:#10b981; margin-bottom:20px;">🟢 SEGURO: Desplazamiento controlado ({val_romb:.2f} m).</div>', unsafe_allow_html=True)
         
     c1, c2, c3 = st.columns(3)
     c1.metric("Trapecio", f"{val_trap:.5f} m"); c2.metric("Simpson", f"{val_simp:.5f} m"); c3.metric("Romberg", f"{val_romb:.5f} m")
     
     plt.style.use('dark_background')
     fig, ax = plt.subplots(figsize=(12, 4))
-    fig.patch.set_facecolor('#0E1117'); ax.set_facecolor('#161B22')
+    fig.patch.set_facecolor('#0f172a'); ax.set_facecolor('#1e293b')
     t_plot = np.linspace(0, T, 500); y_plot = f_viento(t_plot)
-    ax.plot(t_plot, y_plot, color='#00CC66', linewidth=3); ax.fill_between(t_plot, y_plot, color='#00CC66', alpha=0.3); ax.set_title('Perfil de Viento y Área Integrada', fontweight='bold'); ax.grid(True, linestyle='--', alpha=0.3)
+    ax.plot(t_plot, y_plot, color='#10b981', linewidth=3); ax.fill_between(t_plot, y_plot, color='#10b981', alpha=0.3); ax.set_title('Perfil de Viento y Área Integrada', fontweight='bold'); ax.grid(True, linestyle='--', alpha=0.3)
     st.pyplot(fig)
+
+    # TABLA RECUPERADA
+    with st.expander("📋 Ver Tabla de Errores (Convergencia)"):
+        ref = val_romb if escenario != "MAL CONDICIONADO" else val_trap
+        df_err = pd.DataFrame({
+            "Método": ["Trapecio", "Simpson 1/3", "Romberg"],
+            "Valor Calculado": [val_trap, val_simp, val_romb],
+            "Error Absoluto": [abs(val_trap - ref), abs(val_simp - ref), abs(val_romb - ref)]
+        })
+        st.dataframe(df_err, use_container_width=True, hide_index=True)
 
 # ==========================================
 # MÓDULO 4: SENSORES
 # ==========================================
 elif menu == "Módulo 4: Sensores":
-    st.markdown("<h1 style='color: #9933FF !important;'>📡 Consola 04 // Reconstrucción de Sensores</h1>", unsafe_allow_html=True)
+    st.markdown("<h1 style='color: #8b5cf6 !important; text-shadow: 0 0 10px rgba(139,92,246,0.5);'>📡 Consola 04 // Reconstrucción de Sensores</h1>", unsafe_allow_html=True)
     
     with st.expander("📚 Ver Fundamento Numérico y Fórmulas Matemáticas", expanded=False):
         st.markdown("""
@@ -484,24 +519,33 @@ elif menu == "Módulo 4: Sensores":
     if len(np.unique(x_p)) != len(x_p): y_est = None; error = None
     else: y_est = lagrange(x_p, y_p, x_faltante); error = abs(y_real - y_est) / abs(y_real) * 100 if y_real != 0 else 0
             
-    if y_est is None: st.markdown('<div style="background-color:#3D0F0F; padding:20px; border-radius:8px; border-left:10px solid #FF3333; font-weight:bold; color:#FF3333; margin-bottom:20px;">🔴 FALLO: Nodos duplicados.</div>', unsafe_allow_html=True)
+    if y_est is None: st.markdown('<div style="background: rgba(239, 68, 68, 0.2); border: 1px solid #ef4444; padding:20px; border-radius:8px; border-left:8px solid #ef4444; font-weight:bold; color:#ef4444; margin-bottom:20px;">🔴 FALLO: Nodos duplicados.</div>', unsafe_allow_html=True)
     else:
-        st.markdown(f'<div style="background-color:#0F3D22; padding:20px; border-radius:8px; border-left:10px solid #00FFCC; font-weight:bold; color:#00FFCC; margin-bottom:20px;">🟢 RECONSTRUCCIÓN EXITOSA en x={x_faltante:.2f}</div>', unsafe_allow_html=True)
+        st.markdown(f'<div style="background: rgba(16, 185, 129, 0.2); border: 1px solid #10b981; padding:20px; border-radius:8px; border-left:8px solid #10b981; font-weight:bold; color:#10b981; margin-bottom:20px;">🟢 RECONSTRUCCIÓN EXITOSA en x={x_faltante:.2f}</div>', unsafe_allow_html=True)
         c1, c2, c3 = st.columns(3)
         c1.metric("Valor Real", f"{y_real:.4f}"); c2.metric("Valor Lagrange", f"{y_est:.4f}"); c3.metric("Error", f"{error:.2f} %")
         
         plt.style.use('dark_background')
         fig, ax = plt.subplots(figsize=(12, 4))
-        fig.patch.set_facecolor('#0E1117'); ax.set_facecolor('#161B22')
+        fig.patch.set_facecolor('#0f172a'); ax.set_facecolor('#1e293b')
         x_plot = np.linspace(0, 5, 200); y_plot = [lagrange(x_p, y_p, xi) for xi in x_plot]
-        ax.plot(x_plot, y_plot, color='#9933FF', linewidth=3, label='Curva Interpolada'); ax.scatter(x_p, y_p, color='#FF3333', s=100, zorder=5, label='Sensores'); ax.scatter([x_faltante], [y_est], color='#00FFCC', s=200, marker='*', zorder=6, label='Reconstruido'); ax.set_title('Reconstrucción por Lagrange', fontweight='bold'); ax.legend(); ax.grid(True, linestyle='--', alpha=0.3)
+        ax.plot(x_plot, y_plot, color='#8b5cf6', linewidth=3, label='Curva Interpolada'); ax.scatter(x_p, y_p, color='#ef4444', s=100, zorder=5, label='Sensores'); ax.scatter([x_faltante], [y_est], color='#10b981', s=200, marker='*', zorder=6, label='Reconstruido'); ax.set_title('Reconstrucción por Lagrange', fontweight='bold'); ax.legend(); ax.grid(True, linestyle='--', alpha=0.3)
         st.pyplot(fig)
+
+        # TABLA RECUPERADA
+        with st.expander("📋 Ver Tabla de Nodos de los Sensores"):
+            df_nodos = pd.DataFrame({
+                "Sensor": [f"Sensor {i+1}" for i in range(len(x_p))],
+                "Tiempo (x)": x_p,
+                "Lectura (y)": y_p
+            })
+            st.dataframe(df_nodos, use_container_width=True, hide_index=True)
 
 # ==========================================
 # GESTIÓN DE LÍNEAS (INTEGRADO)
 # ==========================================
 elif menu == "🚠 Gestión de Líneas":
-    st.markdown("<h1 style='color: #00CCFF !important;'>🚠 Centro de Gestión de Líneas</h1>", unsafe_allow_html=True)
+    st.markdown("<h1 style='color: #0ea5e9 !important; text-shadow: 0 0 10px rgba(14,165,233,0.5);'>🚠 Centro de Gestión de Líneas</h1>", unsafe_allow_html=True)
     
     conn = sqlite3.connect('simtele_risk.db')
     df_lineas = pd.read_sql_query("SELECT * FROM lineas_teleferico", conn)
@@ -530,9 +574,9 @@ elif menu == "🚠 Gestión de Líneas":
         
         st.metric("Índice de Desgaste (0-10)", f"{desgaste_estimado:.2f}")
         
-        if desgaste_estimado > 4.0: st.markdown('<div style="color:#FF3333; font-weight:bold;">🔴 CRÍTICO: Mantenimiento inmediato requerido.</div>', unsafe_allow_html=True)
-        elif desgaste_estimado > 2.5: st.markdown('<div style="color:#FFAA00; font-weight:bold;">🟡 PRECAUCIÓN: Programar mantenimiento este mes.</div>', unsafe_allow_html=True)
-        else: st.markdown('<div style="color:#00FFCC; font-weight:bold;">🟢 ÓPTIMO: Sin riesgos de desgaste.</div>', unsafe_allow_html=True)
+        if desgaste_estimado > 4.0: st.error("🔴 **CRÍTICO:** Mantenimiento inmediato requerido.")
+        elif desgaste_estimado > 2.5: st.warning("🟡 **PRECAUCIÓN:** Programar mantenimiento este mes.")
+        else: st.success("🟢 **ÓPTIMO:** Sin riesgos de desgaste.")
             
         if st.button("▶ REGISTRAR MANTENIMIENTO", type="primary", use_container_width=True):
             st.toast(f"✅ Mantenimiento registrado para {linea_seleccionada}", icon="🔧")
@@ -542,7 +586,7 @@ elif menu == "🚠 Gestión de Líneas":
 # PREDICCIÓN IA
 # ==========================================
 elif menu == "🤖 Predicción IA":
-    st.markdown("<h1 style='color: #FF00FF !important;'>🤖 Consola 05 // Predicción con Machine Learning</h1>", unsafe_allow_html=True)
+    st.markdown("<h1 style='color: #d946ef !important; text-shadow: 0 0 10px rgba(217,70,239,0.5);'>🤖 Consola 05 // Predicción con Machine Learning</h1>", unsafe_allow_html=True)
     
     with st.expander("📚 Ver Fundamento de Machine Learning", expanded=False):
         st.markdown("""
@@ -583,9 +627,9 @@ elif menu == "🤖 Predicción IA":
         prediccion = modelo.predict(entrada)[0]
         margen_ia = d_disp_ia - prediccion
         
-        if margen_ia > 5.0: st.markdown(f'<div style="background-color:#0F3D22; padding:20px; border-radius:8px; border-left:10px solid #00FFCC; font-weight:bold; color:#00FFCC; margin-bottom:20px;">🟢 RIESGO BAJO // Margen: {margen_ia:.2f} m</div>', unsafe_allow_html=True)
-        elif margen_ia > 0: st.markdown(f'<div style="background-color:#3D2E0F; padding:20px; border-radius:8px; border-left:10px solid #FFAA00; font-weight:bold; color:#FFAA00; margin-bottom:20px;">🟡 RIESGO MODERADO // Margen: {margen_ia:.2f} m</div>', unsafe_allow_html=True)
-        else: st.markdown(f'<div style="background-color:#3D0F0F; padding:20px; border-radius:8px; border-left:10px solid #FF3333; font-weight:bold; color:#FF3333; margin-bottom:20px;">🔴 RIESGO CRÍTICO // Déficit: {abs(margen_ia):.2f} m</div>', unsafe_allow_html=True)
+        if margen_ia > 5.0: st.markdown(f'<div style="background: rgba(16, 185, 129, 0.2); border: 1px solid #10b981; padding:20px; border-radius:8px; border-left:8px solid #10b981; font-weight:bold; color:#10b981; margin-bottom:20px;">🟢 RIESGO BAJO // Margen: {margen_ia:.2f} m</div>', unsafe_allow_html=True)
+        elif margen_ia > 0: st.markdown(f'<div style="background: rgba(245, 158, 11, 0.2); border: 1px solid #f59e0b; padding:20px; border-radius:8px; border-left:8px solid #f59e0b; font-weight:bold; color:#f59e0b; margin-bottom:20px;">🟡 RIESGO MODERADO // Margen: {margen_ia:.2f} m</div>', unsafe_allow_html=True)
+        else: st.markdown(f'<div style="background: rgba(239, 68, 68, 0.2); border: 1px solid #ef4444; padding:20px; border-radius:8px; border-left:8px solid #ef4444; font-weight:bold; color:#ef4444; margin-bottom:20px;">🔴 RIESGO CRÍTICO // Déficit: {abs(margen_ia):.2f} m</div>', unsafe_allow_html=True)
             
         c1, c2 = st.columns(2)
         c1.metric("Distancia Predicha por IA", f"{prediccion:.2f} m")
@@ -593,13 +637,21 @@ elif menu == "🤖 Predicción IA":
         
         plt.style.use('dark_background')
         fig, ax = plt.subplots(figsize=(10, 4))
-        fig.patch.set_facecolor('#0E1117'); ax.set_facecolor('#161B22')
+        fig.patch.set_facecolor('#0f172a'); ax.set_facecolor('#1e293b')
         importancias = modelo.feature_importances_
         variables = ['Velocidad Inicial', 'T. Reacción', 'Desaceleración', 'Distancia Disp.']
-        colors = ['#FF00FF' if imp > 0.4 else '#00CCFF' for imp in importancias]
+        colors = ['#d946ef' if imp > 0.4 else '#38bdf8' for imp in importancias]
         ax.barh(variables, importancias, color=colors, height=0.6)
         ax.set_title('Importancia de las Variables en la Predicción', fontweight='bold'); ax.grid(True, axis='x', linestyle='--', alpha=0.3)
         st.pyplot(fig)
+
+        # TABLA RECUPERADA
+        with st.expander("📋 Ver Datos de Entrada (Telemetría)"):
+            df_input = pd.DataFrame({
+                "Parámetro": ["Velocidad Inicial", "Tiempo de Reacción", "Desaceleración", "Distancia Disponible"],
+                "Valor": [f"{v0_ia} m/s", f"{tr_ia} s", f"{a_ia} m/s²", f"{d_disp_ia} m"]
+            })
+            st.dataframe(df_input, use_container_width=True, hide_index=True)
             
     except Exception as e:
         st.error("❌ No se encontró el modelo de IA entrenado.")
