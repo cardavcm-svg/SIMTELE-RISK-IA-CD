@@ -110,43 +110,76 @@ if menu == "Inicio":
     st.dataframe(logs, use_container_width=True, hide_index=True)
 
 # ==========================================
-# MÓDULO 1: DETENCIÓN
+# MÓDULO 1: DETENCIÓN (CON SUBIDA/BAJADA)
 # ==========================================
 elif menu == "Módulo 1: Detención":
     st.markdown("<h1 style='font-family: Courier New; color: #58a6ff;'>🛑 Consola 01 // Detención de Emergencia</h1>", unsafe_allow_html=True)
     
+    # --- PANEL EXPLICATIVO DE MÉTODOS NUMÉRICOS ---
     with st.expander("📚 Ver Fundamento Numérico y Fórmulas Matemáticas", expanded=False):
         st.markdown("""
         ### 🧮 Herramientas Numéricas en esta Consola
         
         **¿Por qué EDOs e Integración aquí?**
-        La detención es un fenómeno dinámico modelado por EDOs. Se usa **RK4** por su precisión. La integración verifica el área bajo la curva.
+        El frenado es un fenómeno dinámico modelado por EDOs. Se usa **RK4** por su precisión. 
+        
+        **NUEVO: Efecto de la Gravedad**
+        En la vida real, el teleférico no frena en un plano horizontal. Si va de **bajada**, la gravedad empuja la cabina y el freno debe hacer más fuerza (\(a_{efectiva} = a_{freno} - g \cdot \sin(\theta)\)). Si va de **subida**, la gravedad ayuda a frenar (\(a_{efectiva} = a_{freno} + g \cdot \sin(\theta)\)).
         
         **1. Ecuaciones Diferenciales Ordinarias (EDOs):**
         """)
-        st.latex(r"\frac{dx}{dt} = v(t), \quad \frac{dv}{dt} = -a(v,t)")
+        st.latex(r"\frac{dx}{dt} = v(t), \quad \frac{dv}{dt} = -(a \pm g \sin\theta)")
         st.markdown("""
         **2. Teoría de Errores:**
         """)
         st.latex(r"E_r = \frac{|D_{analitica} - D_{numerica}|}{D_{analitica}} \times 100\%")
         st.markdown("""
         **3. Mal Condicionamiento:**
-        Un paso \(h\) inadecuado (muy grande) amplifica el error de truncamiento, volviendo inestable el método.
+        Un paso \(h\) inadecuado (muy grande) amplifica el error de truncamiento.
         """)
     
     st.divider()
+
+    # 1. Controles en la barra lateral
+    st.sidebar.subheader("Parámetros del Tramo")
+    tipo_tramo = st.sidebar.radio("Dirección del Tramo:", ["Bajada (Gravedad en contra)", "Subida (Gravedad a favor)"])
+    pendiente = st.sidebar.slider("Pendiente del tramo (°)", 0.0, 30.0, 15.0)
+    
+    st.sidebar.subheader("Parámetros Operativos")
     escenario = st.sidebar.selectbox("Escenario Operativo", ["NORMAL", "ESTRÉS", "MAL CONDICIONADO"])
-    v0_def, tr_def, a_def, d_def = (5.0, 1.0, 1.0, 30.0) if escenario=="NORMAL" else ((10.0, 2.0, 0.8, 85.0) if escenario=="ESTRÉS" else (12.0, 3.0, 0.5, 50.0))
+    
+    if escenario == "NORMAL":
+        v0_def, tr_def, a_def, d_def = 5.0, 1.0, 1.0, 30.0
+    elif escenario == "ESTRÉS":
+        v0_def, tr_def, a_def, d_def = 10.0, 2.0, 0.8, 85.0
+    else: 
+        v0_def, tr_def, a_def, d_def = 12.0, 3.0, 0.5, 50.0
     
     v0 = st.sidebar.number_input("Velocidad inicial (m/s)", value=v0_def)
     tr = st.sidebar.number_input("Tiempo de reacción (s)", value=tr_def)
-    a = st.sidebar.number_input("Desaceleración (m/s²)", value=a_def)
+    a_freno = st.sidebar.number_input("Desaceleración de frenos (m/s²)", value=a_def)
     d_disp = st.sidebar.number_input("Distancia disponible (m)", value=d_def)
-    ejecutar = st.sidebar.button("▶ GUARDAR EN HISTORIAL", type="primary", use_container_width=True)
     
-    d_ana = (v0 * tr) + (v0**2 / (2*a)); t_ana = tr + (v0/a)
+    ejecutar = st.sidebar.button("▶ GUARDAR EN HISTORIAL", type="primary", use_container_width=True)
+
+    # 2. Lógica física con gravedad
+    g = 9.81
+    theta = np.radians(pendiente)
+    
+    # Si es bajada, la gravedad resta frenado. Si es subida, suma.
+    if "Bajada" in tipo_tramo:
+        a_efectiva = max(0.1, a_freno - g * np.sin(theta)) # Evitamos desaceleración negativa
+        gravedad_texto = "en contra (aumenta distancia)"
+    else:
+        a_efectiva = a_freno + g * np.sin(theta)
+        gravedad_texto = "a favor (reduce distancia)"
+
+    # Solución analítica referencial (aproximada para pendiente constante)
+    d_ana = (v0 * tr) + (v0**2 / (2*a_efectiva))
+    t_ana = tr + (v0/a_efectiva)
+    
     def f_x(t, x, v): return v
-    def f_v(t, x, v): return -a if t > tr else 0.0
+    def f_v(t, x, v): return -a_efectiva if t > tr else 0.0
     
     paso = 0.01 if escenario != "MAL CONDICIONADO" else 0.5
     t_vals, x_vals, v_vals = rk4(f_x, f_v, 0, 0, v0, t_ana + 2.0, paso)
@@ -156,11 +189,14 @@ elif menu == "Módulo 1: Detención":
     
     err_rel = abs(d_ana - d_num) / d_ana * 100
     margen = d_disp - d_num
-    
+
     if ejecutar: 
-        guardar_simulacion(escenario, v0, tr, a, d_disp, d_ana, d_num, err_rel)
+        guardar_simulacion(f"{escenario} - {tipo_tramo.split()[0]}", v0, tr, a_efectiva, d_disp, d_ana, d_num, err_rel)
         st.toast("✅ Guardado", icon="💾")
-        
+
+    # 3. Renderizado Visual (Solo lo que el operador ve)
+    st.info(f"**Análisis Físico:** En este tramo de {tipo_tramo.lower()}, la gravedad actúa {gravedad_texto}. La desaceleración efectiva es de **{a_efectiva:.2f} m/s²** (vs {a_freno} nominales).")
+    
     if margen > 5.0: 
         st.markdown(f'<div style="background-color:#238636; padding:20px; border-radius:8px; border-left:10px solid #2ea043; font-family:Courier; font-weight:bold; color:white; margin-bottom:20px;">🟢 SISTEMA SEGURO // Margen: {margen:.2f} m</div>', unsafe_allow_html=True)
     elif margen > 0: 
@@ -185,7 +221,6 @@ elif menu == "Módulo 1: Detención":
     
     with st.expander("📋 Ver Tabla de Discretización (RK4)"):
         st.dataframe(pd.DataFrame({"Iter": range(1, 11), "t (s)": t_vals[:10], "x (m)": x_vals[:10], "v (m/s)": v_vals[:10]}), use_container_width=True, hide_index=True)
-
 # ==========================================
 # MÓDULO 2: DETERIORO Y CALIBRACIÓN (INTEGRADO)
 # ==========================================
