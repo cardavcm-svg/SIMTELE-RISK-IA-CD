@@ -50,40 +50,54 @@ init_db()
 
 st.set_page_config(page_title="SIMTELE-RISK", page_icon="🚡", layout="wide")
 
-# --- ESTILOS CSS GLOBALES ---
+# --- ESTILOS CSS GLOBALES Y DE COLORES ---
 st.markdown("""
     <style>
     @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap');
     
-    /* Fondo general oscuro */
-    .stApp { background-color: #0d1117; color: #c9d1d9; font-family: 'Share Tech Mono', monospace; }
+    /* Fondo general gris perla (evita fatiga visual) */
+    .stApp { background-color: #f4f6f9; color: #333333; font-family: 'Share Tech Mono', monospace; }
     
     /* Títulos principales */
-    h1, h2, h3 { font-family: 'Share Tech Mono', monospace; color: #58a6ff !important; text-transform: uppercase; }
+    h1, h2, h3 { font-family: 'Share Tech Mono', monospace; text-transform: uppercase; color: #2c3e50 !important; }
     
     /* Tarjetas de métricas */
     div[data-testid="metric-container"] {
-        background-color: #161b22; border: 1px solid #30363d; border-left: 5px solid #2ea043;
-        border-radius: 6px; padding: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        background-color: #ffffff; border: 1px solid #e0e0e0; border-left: 5px solid #2980b9;
+        border-radius: 8px; padding: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.05);
     }
     
-    /* Botones */
+    /* Botones generales */
     .stButton>button {
-        background-color: #21262d; color: #58a6ff; border: 1px solid #30363d;
-        border-radius: 4px; font-family: 'Share Tech Mono', monospace; font-weight: bold;
+        background-color: #ffffff; color: #2c3e50; border: 2px solid #3498db;
+        border-radius: 6px; font-family: 'Share Tech Mono', monospace; font-weight: bold;
         transition: all 0.3s; width: 100%;
     }
-    .stButton>button:hover { background-color: #58a6ff; color: #0d1117; border-color: #58a6ff; }
+    .stButton>button:hover { background-color: #3498db; color: #ffffff; }
     
-    /* Tarjetas del inicio */
+    /* Colores de módulos para las tarjetas */
+    .modulo-detencion .module-card { border-top: 5px solid #e74c3c; }
+    .modulo-deterioro .module-card { border-top: 5px solid #f39c12; }
+    .modulo-oscilacion .module-card { border-top: 5px solid #27ae60; }
+    .modulo-sensores .module-card { border-top: 5px solid #8e44ad; }
+    .modulo-lineas .module-card { border-top: 5px solid #2980b9; }
+    .modulo-ia .module-card { border-top: 5px solid #16a085; }
+
     .module-card {
-        background-color: #161b22; padding: 20px; border-radius: 8px; border: 1px solid #30363d;
-        border-top: 5px solid #58a6ff; transition: transform 0.2s; text-align: center; margin-bottom: 15px;
+        background-color: #ffffff; padding: 20px; border-radius: 8px; border: 1px solid #e0e0e0;
+        transition: transform 0.2s; text-align: center; margin-bottom: 15px; height: 100%;
     }
-    .module-card:hover { border-color: #58a6ff; transform: scale(1.02); }
+    .module-card:hover { transform: translateY(-5px); box-shadow: 0 8px 15px rgba(0,0,0,0.1); }
     .module-icon { font-size: 50px; margin-bottom: 10px; }
-    .module-title { font-weight: bold; font-size: 18px; color: #FFF; margin-bottom: 5px; }
-    .module-desc { font-size: 14px; color: #AAA; }
+    .module-title { font-weight: bold; font-size: 18px; color: #2c3e50; margin-bottom: 5px; }
+    .module-desc { font-size: 14px; color: #7f8c8d; }
+    
+    /* Banner de bienvenida */
+    .banner {
+        background-image: url('https://images.unsplash.com/photo-1542385262-cdf830755216?auto=format&fit=crop&w=1500&q=80');
+        background-size: cover; background-position: center; border-radius: 12px; padding: 40px;
+        margin-bottom: 20px; color: white; text-shadow: 2px 2px 4px #000000;
+    }
     </style>
 """, unsafe_allow_html=True)
 
@@ -96,13 +110,11 @@ menu = st.sidebar.radio("Navegación", opciones_menu, index=opciones_menu.index(
 st.session_state.menu = menu
 
 # ==========================================
-# INICIO: PANEL DE CONTROL GLOBAL
+# INICIO
 # ==========================================
 if menu == "Inicio":
-    st.title("🚡 Centro de Comandos: SIMTELE-RISK")
-    st.markdown("<h4 style='color: #2ea043; margin-top: -15px;'>SISTEMA OPERATIVO | MONITOREO EN TIEMPO REAL</h4>", unsafe_allow_html=True)
-    st.divider()
-
+    st.markdown('<div class="banner"><h1>🚡 Centro de Comandos: SIMTELE-RISK</h1><h3>SISTEMA OPERATIVO | MONITOREO EN TIEMPO REAL</h3></div>', unsafe_allow_html=True)
+    
     st.subheader("📊 Telemetría General")
     col1, col2, col3, col4 = st.columns(4)
     col1.metric(label="Estado del Sistema", value="OPERATIVO", delta="Normal", delta_color="normal")
@@ -116,28 +128,28 @@ if menu == "Inicio":
 
     col_a, col_b = st.columns(2)
     with col_a:
-        st.markdown('<div class="module-card"><div class="module-icon">🛑</div><div class="module-title">Módulo 1: Detención</div><div class="module-desc">Evaluación de frenado (Subida/Bajada).</div></div>', unsafe_allow_html=True)
+        st.markdown('<div class="modulo-detencion"><div class="module-card"><div class="module-icon">🛑</div><div class="module-title">Módulo 1: Detención</div><div class="module-desc">Evaluación de frenado (Subida/Bajada).</div></div></div>', unsafe_allow_html=True)
         if st.button("Abrir Consola de Detención", use_container_width=True):
             st.session_state.menu = "Módulo 1: Detención"; st.rerun()
 
-        st.markdown('<div class="module-card"><div class="module-icon">🌬️</div><div class="module-title">Módulo 3: Oscilaciones</div><div class="module-desc">Análisis de viento y desplazamiento.</div></div>', unsafe_allow_html=True)
+        st.markdown('<div class="modulo-oscilacion"><div class="module-card"><div class="module-icon">🌬️</div><div class="module-title">Módulo 3: Oscilaciones</div><div class="module-desc">Análisis de viento y desplazamiento.</div></div></div>', unsafe_allow_html=True)
         if st.button("Abrir Consola de Viento", use_container_width=True):
             st.session_state.menu = "Módulo 3: Oscilaciones"; st.rerun()
             
-        st.markdown('<div class="module-card"><div class="module-icon">📡</div><div class="module-title">Módulo 4: Telemetría</div><div class="module-desc">Reconstrucción de datos.</div></div>', unsafe_allow_html=True)
-        if st.button("Abrir Consola de Telemetría", use_container_width=True):
-            st.session_state.menu = "Módulo 4: Sensores"; st.rerun()
-
-    with col_b:
-        st.markdown('<div class="module-card"><div class="module-icon">⚙️</div><div class="module-title">Módulo 2: Deterioro</div><div class="module-desc">Mantenimiento y calibración.</div></div>', unsafe_allow_html=True)
-        if st.button("Abrir Consola de Deterioro", use_container_width=True):
-            st.session_state.menu = "Módulo 2: Deterioro"; st.rerun()
-
-        st.markdown('<div class="module-card"><div class="module-icon">🚠</div><div class="module-title">Gestión de Líneas</div><div class="module-desc">Administración de flotas.</div></div>', unsafe_allow_html=True)
+        st.markdown('<div class="modulo-lineas"><div class="module-card"><div class="module-icon">🚠</div><div class="module-title">Gestión de Líneas</div><div class="module-desc">Administración de flotas.</div></div></div>', unsafe_allow_html=True)
         if st.button("Abrir Gestión de Líneas", use_container_width=True):
             st.session_state.menu = "🚠 Gestión de Líneas"; st.rerun()
 
-        st.markdown('<div class="module-card"><div class="module-icon">🤖</div><div class="module-title">Predicción IA</div><div class="module-desc">Machine Learning (Random Forest).</div></div>', unsafe_allow_html=True)
+    with col_b:
+        st.markdown('<div class="modulo-deterioro"><div class="module-card"><div class="module-icon">⚙️</div><div class="module-title">Módulo 2: Deterioro</div><div class="module-desc">Mantenimiento y calibración.</div></div></div>', unsafe_allow_html=True)
+        if st.button("Abrir Consola de Deterioro", use_container_width=True):
+            st.session_state.menu = "Módulo 2: Deterioro"; st.rerun()
+
+        st.markdown('<div class="modulo-sensores"><div class="module-card"><div class="module-icon">📡</div><div class="module-title">Módulo 4: Telemetría</div><div class="module-desc">Reconstrucción de datos.</div></div></div>', unsafe_allow_html=True)
+        if st.button("Abrir Consola de Telemetría", use_container_width=True):
+            st.session_state.menu = "Módulo 4: Sensores"; st.rerun()
+
+        st.markdown('<div class="modulo-ia"><div class="module-card"><div class="module-icon">🤖</div><div class="module-title">Predicción IA</div><div class="module-desc">Machine Learning (Random Forest).</div></div></div>', unsafe_allow_html=True)
         if st.button("Abrir Consola IA", use_container_width=True):
             st.session_state.menu = "🤖 Predicción IA"; st.rerun()
 
@@ -154,15 +166,30 @@ if menu == "Inicio":
 # MÓDULO 1: DETENCIÓN
 # ==========================================
 elif menu == "Módulo 1: Detención":
-    st.markdown("<h1 style='color: #58a6ff;'>🛑 Consola 01 // Detención de Emergencia</h1>", unsafe_allow_html=True)
+    st.markdown("<h1 style='color: #e74c3c;'>🛑 Consola 01 // Detención de Emergencia</h1>", unsafe_allow_html=True)
     
+    # EXPLICACIÓN TEÓRICA COMPLETA
     with st.expander("📚 Ver Fundamento Numérico y Fórmulas Matemáticas", expanded=False):
         st.markdown("""
+        ### 🧮 Herramientas Numéricas en esta Consola
+        
         **¿Por qué EDOs e Integración aquí?**
-        El frenado es un fenómeno dinámico. Si el teleférico va de **bajada**, la gravedad empuja y el freno debe hacer más fuerza (\(a_{efectiva} = a_{freno} - g \cdot \sin(\theta)\)). Si va de **subida**, la gravedad ayuda (\(a_{efectiva} = a_{freno} + g \cdot \sin(\theta)\)).
+        El frenado es un fenómeno dinámico modelado por EDOs. Se usa **RK4** por su precisión. 
+        
+        **Efecto de la Gravedad**
+        Si va de **bajada**, la gravedad empuja la cabina y el freno debe hacer más fuerza (\(a_{efectiva} = a_{freno} - g \cdot \sin(\theta)\)). Si va de **subida**, la gravedad ayuda a frenar (\(a_{efectiva} = a_{freno} + g \cdot \sin(\theta)\)). En recta, la gravedad no afecta.
+        
+        **1. Ecuaciones Diferenciales Ordinarias (EDOs):**
         """)
         st.latex(r"\frac{dx}{dt} = v(t), \quad \frac{dv}{dt} = -(a \pm g \sin\theta)")
+        st.markdown("""
+        **2. Teoría de Errores:**
+        """)
         st.latex(r"E_r = \frac{|D_{analitica} - D_{numerica}|}{D_{analitica}} \times 100\%")
+        st.markdown("""
+        **3. Mal Condicionamiento:**
+        Un paso \(h\) inadecuado (muy grande) amplifica el error de truncamiento.
+        """)
     
     st.divider()
 
@@ -212,25 +239,48 @@ elif menu == "Módulo 1: Detención":
 
     st.info(f"**Análisis Físico:** La gravedad actúa {gravedad_texto}. Desaceleración efectiva: **{a_efectiva:.2f} m/s²**.")
     
-    if margen > 5.0: st.markdown(f'<div style="background-color:#238636; padding:20px; border-radius:8px; border-left:10px solid #2ea043; font-family:Courier; font-weight:bold; color:white; margin-bottom:20px;">🟢 SISTEMA SEGURO // Margen: {margen:.2f} m</div>', unsafe_allow_html=True)
-    elif margen > 0: st.markdown(f'<div style="background-color:#9e6a03; padding:20px; border-radius:8px; border-left:10px solid #d29922; font-family:Courier; font-weight:bold; color:white; margin-bottom:20px;">🟡 PRECAUCIÓN // Margen: {margen:.2f} m</div>', unsafe_allow_html=True)
-    else: st.markdown(f'<div style="background-color:#da3633; padding:20px; border-radius:8px; border-left:10px solid #f85149; font-family:Courier; font-weight:bold; color:white; margin-bottom:20px;">🔴 PELIGRO // Déficit: {abs(margen):.2f} m</div>', unsafe_allow_html=True)
+    if margen > 5.0: st.markdown(f'<div style="background-color:#27ae60; padding:20px; border-radius:8px; border-left:10px solid #2ecc71; font-weight:bold; color:white; margin-bottom:20px;">🟢 SISTEMA SEGURO // Margen: {margen:.2f} m</div>', unsafe_allow_html=True)
+    elif margen > 0: st.markdown(f'<div style="background-color:#f39c12; padding:20px; border-radius:8px; border-left:10px solid #f1c40f; font-weight:bold; color:white; margin-bottom:20px;">🟡 PRECAUCIÓN // Margen: {margen:.2f} m</div>', unsafe_allow_html=True)
+    else: st.markdown(f'<div style="background-color:#e74c3c; padding:20px; border-radius:8px; border-left:10px solid #c0392b; font-weight:bold; color:white; margin-bottom:20px;">🔴 PELIGRO // Déficit: {abs(margen):.2f} m</div>', unsafe_allow_html=True)
         
     c1, c2, c3, c4 = st.columns(4)
     c1.metric("Distancia Analítica", f"{d_ana:.2f} m"); c2.metric("Distancia RK4", f"{d_num:.2f} m"); c3.metric("Tiempo", f"{t_num:.2f} s"); c4.metric("Error", f"{err_rel:.4f} %")
     
-    plt.style.use('dark_background')
+    # Gráficos estilizados
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14, 4))
-    ax1.plot(t_vals, v_vals, color='#58a6ff', linewidth=2); ax1.set_title('Velocidad'); ax1.grid(True, color='#30363d', linestyle=':')
-    ax2.plot(t_vals, x_vals, color='#d2a8ff', linewidth=2); ax2.axhline(y=d_disp, color='#f85149', linestyle='--'); ax2.set_title('Posición'); ax2.grid(True, color='#30363d', linestyle=':')
+    ax1.plot(t_vals, v_vals, color='#e74c3c', linewidth=3); ax1.set_title('Perfil de Velocidad (RK4)', fontweight='bold'); ax1.grid(True, linestyle='--', alpha=0.6)
+    ax2.plot(t_vals, x_vals, color='#2980b9', linewidth=3); ax2.axhline(y=d_disp, color='#e74c3c', linestyle='--', linewidth=2, label='Límite'); ax2.set_title('Perfil de Posición', fontweight='bold'); ax2.grid(True, linestyle='--', alpha=0.6); ax2.legend()
     st.pyplot(fig)
 
 # ==========================================
-# MÓDULO 2: DETERIORO Y CALIBRACIÓN
+# MÓDULO 2: DETERIORO
 # ==========================================
 elif menu == "Módulo 2: Deterioro":
-    st.markdown("<h1 style='color: #58a6ff;'>⚙️ Consola 02 // Deterioro y Calibración</h1>", unsafe_allow_html=True)
+    st.markdown("<h1 style='color: #f39c12;'>⚙️ Consola 02 // Deterioro y Calibración</h1>", unsafe_allow_html=True)
     
+    with st.expander("📚 Ver Fundamento Numérico (Raíces y Sistemas)", expanded=False):
+        st.markdown("""
+        ### 🧮 Herramientas Numéricas en esta Consola
+        
+        **¿Por qué Raíces aquí?**
+        Para predecir cuándo una cabina necesita mantenimiento, buscamos el instante exacto \(t\) donde el deterioro \(D(t)\) iguala al umbral permitido.
+        """)
+        st.latex(r"f(t) = D_0 + \alpha t + \beta t^2 - D_{umbral} = 0")
+        st.markdown("""
+        **Métodos implementados:**
+        *   **Bisección:** Cierra el intervalo a la mitad (lento pero seguro).
+        *   **Newton-Raphson:** Usa la derivada \(f'(t)\) (rápido).
+        *   **Secante:** Aproxima la derivada usando dos puntos.
+        
+        **Mal Condicionamiento:** Raíz múltiple, la derivada \(f'(t)\) se vuelve casi cero.
+        
+        ---
+        **¿Por qué Sistemas Lineales aquí?**
+        Los coeficientes \(\\alpha\) y \(\\beta\) se calibran con datos de sensores. Eso forma un sistema \(Ax=b\).
+        **Métodos:** Jacobi, Gauss-Seidel, LU, Gradiente Conjugado.
+        """)
+    
+    st.divider()
     herramienta = st.radio("Herramienta:", ["Predicción de Mantenimiento (Raíces)", "Calibración de Sensores (Sistemas Lineales)"], horizontal=True)
     st.divider()
 
@@ -247,22 +297,20 @@ elif menu == "Módulo 2: Deterioro":
         elif metodo == "Newton-Raphson": raiz, it, hist = newton_raphson(f, df, 50, tol=1e-5)
         else: raiz, it, hist = secante(f, 0, 100, tol=1e-5)
         
-        # GUARDAMOS EL RESULTADO EN SESIÓN PARA USARLO EN GESTIÓN DE LÍNEAS
-        st.session_state['ultimo_mantenimiento_dias'] = raiz if isinstance(raiz, (int, float)) else 0
+        st.session_state['ultimo_mantenimiento_dias'] = raiz if isinstance(raiz, (int, float)) else 50.0
         
         if isinstance(hist, str): st.error(f"🔴 FALLO: {hist}")
         else:
-            if raiz < 20.0: st.markdown(f'<div style="background-color:#da3633; padding:20px; border-radius:8px; border-left:10px solid #f85149; font-family:Courier; font-weight:bold; color:white; margin-bottom:20px;">🔴 ALERTA: Inspección en {raiz:.2f} días.</div>', unsafe_allow_html=True)
-            elif raiz < 60.0: st.markdown(f'<div style="background-color:#9e6a03; padding:20px; border-radius:8px; border-left:10px solid #d29922; font-family:Courier; font-weight:bold; color:white; margin-bottom:20px;">🟡 PRECAUCIÓN: Inspección en {raiz:.2f} días.</div>', unsafe_allow_html=True)
-            else: st.markdown(f'<div style="background-color:#238636; padding:20px; border-radius:8px; border-left:10px solid #2ea043; font-family:Courier; font-weight:bold; color:white; margin-bottom:20px;">🟢 ÓPTIMO: Margen de {raiz:.2f} días.</div>', unsafe_allow_html=True)
+            if raiz < 20.0: st.markdown(f'<div style="background-color:#e74c3c; padding:20px; border-radius:8px; border-left:10px solid #c0392b; font-weight:bold; color:white; margin-bottom:20px;">🔴 ALERTA: Inspección en {raiz:.2f} días.</div>', unsafe_allow_html=True)
+            elif raiz < 60.0: st.markdown(f'<div style="background-color:#f39c12; padding:20px; border-radius:8px; border-left:10px solid #f1c40f; font-weight:bold; color:white; margin-bottom:20px;">🟡 PRECAUCIÓN: Inspección en {raiz:.2f} días.</div>', unsafe_allow_html=True)
+            else: st.markdown(f'<div style="background-color:#27ae60; padding:20px; border-radius:8px; border-left:10px solid #2ecc71; font-weight:bold; color:white; margin-bottom:20px;">🟢 ÓPTIMO: Margen de {raiz:.2f} días.</div>', unsafe_allow_html=True)
                 
             c1, c2, c3 = st.columns(3)
             c1.metric("Tiempo al Umbral", f"{raiz:.4f} días"); c2.metric("Iteraciones", it); c3.metric("Método", metodo)
             
-            plt.style.use('dark_background')
             fig, ax = plt.subplots(figsize=(10, 4))
             t_plot = np.linspace(0, max(100, raiz + 20), 200)
-            ax.plot(t_plot, f(t_plot), color='#58a6ff', linewidth=2); ax.axhline(y=0, color='#f85149', linestyle='--'); ax.scatter([raiz], [0], color='#2ea043', s=100, zorder=5); ax.grid(True, color='#30363d', linestyle=':')
+            ax.plot(t_plot, f(t_plot), color='#f39c12', linewidth=3); ax.axhline(y=0, color='#e74c3c', linestyle='--'); ax.scatter([raiz], [0], color='#27ae60', s=150, zorder=5); ax.set_title('Convergencia de la Raíz', fontweight='bold'); ax.grid(True, linestyle='--', alpha=0.6)
             st.pyplot(fig)
 
     else:
@@ -294,7 +342,26 @@ elif menu == "Módulo 2: Deterioro":
 # MÓDULO 3: OSCILACIONES
 # ==========================================
 elif menu == "Módulo 3: Oscilaciones":
-    st.markdown("<h1 style='color: #58a6ff;'>🌬️ Consola 03 // Oscilaciones por Viento</h1>", unsafe_allow_html=True)
+    st.markdown("<h1 style='color: #27ae60;'>🌬️ Consola 03 // Oscilaciones por Viento</h1>", unsafe_allow_html=True)
+    
+    with st.expander("📚 Ver Fundamento Numérico y Fórmulas Matemáticas", expanded=False):
+        st.markdown("""
+        ### 🧮 Herramientas Numéricas en esta Consola
+        
+        **¿Por qué Integración aquí?**
+        El desplazamiento acumulado es el área bajo la curva del viento.
+        
+        **1. Integral Definida:**
+        """)
+        st.latex(r"Desplazamiento = \int_{0}^{T} |A \cdot \sin(w \cdot t)| dt")
+        st.markdown("""
+        **2. Teoría de Errores:**
+        """)
+        st.latex(r"E_r = |Valor_{metodo} - Valor_{referencia}|")
+        st.markdown("""
+        **3. Mal Condicionamiento:**
+        La función de viento es una onda cuadrada (discontinua). Simpson y Romberg fallan ante discontinuidades.
+        """)
     
     st.divider()
     escenario = st.sidebar.selectbox("Escenario", ["NORMAL", "ESTRÉS", "MAL CONDICIONADO"])
@@ -306,24 +373,43 @@ elif menu == "Módulo 3: Oscilaciones":
     f_viento = (lambda t: np.sign(np.sin(w*t))*A) if escenario=="MAL CONDICIONADO" else (lambda t: abs(A*np.sin(w*t)))
     val_trap = trapecio(f_viento, 0, T, n); val_simp = simpson_13(f_viento, 0, T, n); val_romb, _ = romberg(f_viento, 0, T, 5)
         
-    if val_romb > 40.0: st.markdown(f'<div style="background-color:#da3633; padding:20px; border-radius:8px; border-left:10px solid #f85149; font-family:Courier; font-weight:bold; color:white; margin-bottom:20px;">🔴 ALERTA: Balanceo crítico ({val_romb:.2f} m).</div>', unsafe_allow_html=True)
-    elif val_romb > 20.0: st.markdown(f'<div style="background-color:#9e6a03; padding:20px; border-radius:8px; border-left:10px solid #d29922; font-family:Courier; font-weight:bold; color:white; margin-bottom:20px;">🟡 PRECAUCIÓN: Oscilación moderada ({val_romb:.2f} m).</div>', unsafe_allow_html=True)
-    else: st.markdown(f'<div style="background-color:#238636; padding:20px; border-radius:8px; border-left:10px solid #2ea043; font-family:Courier; font-weight:bold; color:white; margin-bottom:20px;">🟢 SEGURO: Desplazamiento controlado ({val_romb:.2f} m).</div>', unsafe_allow_html=True)
+    if val_romb > 40.0: st.markdown(f'<div style="background-color:#e74c3c; padding:20px; border-radius:8px; border-left:10px solid #c0392b; font-weight:bold; color:white; margin-bottom:20px;">🔴 ALERTA: Balanceo crítico ({val_romb:.2f} m).</div>', unsafe_allow_html=True)
+    elif val_romb > 20.0: st.markdown(f'<div style="background-color:#f39c12; padding:20px; border-radius:8px; border-left:10px solid #f1c40f; font-weight:bold; color:white; margin-bottom:20px;">🟡 PRECAUCIÓN: Oscilación moderada ({val_romb:.2f} m).</div>', unsafe_allow_html=True)
+    else: st.markdown(f'<div style="background-color:#27ae60; padding:20px; border-radius:8px; border-left:10px solid #2ecc71; font-weight:bold; color:white; margin-bottom:20px;">🟢 SEGURO: Desplazamiento controlado ({val_romb:.2f} m).</div>', unsafe_allow_html=True)
         
     c1, c2, c3 = st.columns(3)
     c1.metric("Trapecio", f"{val_trap:.5f} m"); c2.metric("Simpson", f"{val_simp:.5f} m"); c3.metric("Romberg", f"{val_romb:.5f} m")
     
-    plt.style.use('dark_background')
     fig, ax = plt.subplots(figsize=(12, 4))
     t_plot = np.linspace(0, T, 500); y_plot = f_viento(t_plot)
-    ax.plot(t_plot, y_plot, color='#58a6ff', linewidth=2); ax.fill_between(t_plot, y_plot, color='#58a6ff', alpha=0.2); ax.grid(True, color='#30363d', linestyle=':')
+    ax.plot(t_plot, y_plot, color='#27ae60', linewidth=3); ax.fill_between(t_plot, y_plot, color='#27ae60', alpha=0.3); ax.set_title('Perfil de Viento y Área Integrada', fontweight='bold'); ax.grid(True, linestyle='--', alpha=0.6)
     st.pyplot(fig)
 
 # ==========================================
 # MÓDULO 4: SENSORES
 # ==========================================
 elif menu == "Módulo 4: Sensores":
-    st.markdown("<h1 style='color: #58a6ff;'>📡 Consola 04 // Reconstrucción de Sensores</h1>", unsafe_allow_html=True)
+    st.markdown("<h1 style='color: #8e44ad;'>📡 Consola 04 // Reconstrucción de Sensores</h1>", unsafe_allow_html=True)
+    
+    with st.expander("📚 Ver Fundamento Numérico y Fórmulas Matemáticas", expanded=False):
+        st.markdown("""
+        ### 🧮 Herramientas Numéricas en esta Consola
+        
+        **¿Por qué Interpolación aquí?**
+        Reconstruye el dato perdido de un sensor creando un polinomio.
+        
+        **1. Polinomio de Lagrange:**
+        """)
+        st.latex(r"P(x) = \sum_{i=0}^{n} y_i \prod_{j \neq i} \frac{x - x_j}{x_i - x_j}")
+        st.markdown("""
+        **2. Teoría de Errores:**
+        """)
+        st.latex(r"E_{relativo} = \frac{|y_{real} - y_{estimado}|}{|y_{real}|} \times 100\%")
+        st.markdown("""
+        **3. Mal Condicionamiento:**
+        Nodos duplicados (\(x_i = x_j\)) causan división por cero.
+        """)
+        
     st.divider()
     escenario = st.sidebar.selectbox("Escenario", ["NORMAL", "ESTRÉS", "MAL CONDICIONADO"])
     if escenario == "NORMAL": x_p = np.array([0, 1, 2, 4, 5]); y_p = np.array([0, 0.84, 0.91, -0.75, -0.95]); x_real = 3.0
@@ -336,23 +422,22 @@ elif menu == "Módulo 4: Sensores":
     if len(np.unique(x_p)) != len(x_p): y_est = None; error = None
     else: y_est = lagrange(x_p, y_p, x_faltante); error = abs(y_real - y_est) / abs(y_real) * 100 if y_real != 0 else 0
             
-    if y_est is None: st.markdown('<div style="background-color:#da3633; padding:20px; border-radius:8px; border-left:10px solid #f85149; font-family:Courier; font-weight:bold; color:white; margin-bottom:20px;">🔴 FALLO: Nodos duplicados.</div>', unsafe_allow_html=True)
+    if y_est is None: st.markdown('<div style="background-color:#e74c3c; padding:20px; border-radius:8px; border-left:10px solid #c0392b; font-weight:bold; color:white; margin-bottom:20px;">🔴 FALLO: Nodos duplicados.</div>', unsafe_allow_html=True)
     else:
-        st.markdown(f'<div style="background-color:#238636; padding:20px; border-radius:8px; border-left:10px solid #2ea043; font-family:Courier; font-weight:bold; color:white; margin-bottom:20px;">🟢 RECONSTRUCCIÓN EXITOSA en x={x_faltante:.2f}</div>', unsafe_allow_html=True)
+        st.markdown(f'<div style="background-color:#27ae60; padding:20px; border-radius:8px; border-left:10px solid #2ecc71; font-weight:bold; color:white; margin-bottom:20px;">🟢 RECONSTRUCCIÓN EXITOSA en x={x_faltante:.2f}</div>', unsafe_allow_html=True)
         c1, c2, c3 = st.columns(3)
         c1.metric("Valor Real", f"{y_real:.4f}"); c2.metric("Valor Lagrange", f"{y_est:.4f}"); c3.metric("Error", f"{error:.2f} %")
         
-        plt.style.use('dark_background')
         fig, ax = plt.subplots(figsize=(12, 4))
         x_plot = np.linspace(0, 5, 200); y_plot = [lagrange(x_p, y_p, xi) for xi in x_plot]
-        ax.plot(x_plot, y_plot, color='#58a6ff', linewidth=2); ax.scatter(x_p, y_p, color='#f85149', s=80, zorder=5); ax.scatter([x_faltante], [y_est], color='#2ea043', s=150, marker='*', zorder=6); ax.grid(True, color='#30363d', linestyle=':')
+        ax.plot(x_plot, y_plot, color='#8e44ad', linewidth=3, label='Curva Interpolada'); ax.scatter(x_p, y_p, color='#e74c3c', s=100, zorder=5, label='Sensores'); ax.scatter([x_faltante], [y_est], color='#27ae60', s=200, marker='*', zorder=6, label='Reconstruido'); ax.set_title('Reconstrucción por Lagrange', fontweight='bold'); ax.legend(); ax.grid(True, linestyle='--', alpha=0.6)
         st.pyplot(fig)
 
 # ==========================================
-# GESTIÓN DE LÍNEAS DEL TELEFÉRICO (CON LÓGICA DEL MÓDULO 2)
+# GESTIÓN DE LÍNEAS (INTEGRADO)
 # ==========================================
 elif menu == "🚠 Gestión de Líneas":
-    st.markdown("<h1 style='color: #58a6ff;'>🚠 Centro de Gestión de Líneas</h1>", unsafe_allow_html=True)
+    st.markdown("<h1 style='color: #2980b9;'>🚠 Centro de Gestión de Líneas</h1>", unsafe_allow_html=True)
     
     conn = sqlite3.connect('simtele_risk.db')
     df_lineas = pd.read_sql_query("SELECT * FROM lineas_teleferico", conn)
@@ -375,10 +460,8 @@ elif menu == "🚠 Gestión de Líneas":
     with col2:
         st.markdown("#### Simulación de Desgaste")
         
-        # LÓGICA INTEGRADA: Usamos el tiempo calculado en el Módulo 2 (si existe).
+        # LÓGICA CONECTADA AL MÓDULO 2
         tiempo_base = st.session_state.get('ultimo_mantenimiento_dias', 50.0)
-        
-        # El desgaste depende del tiempo base, la longitud y la pendiente
         factor_linea = (datos_linea['longitud_km'] / 4.0) * (datos_linea['pendiente_promedio'] / 20.0)
         desgaste_estimado = tiempo_base * factor_linea * 0.1
         
@@ -396,7 +479,27 @@ elif menu == "🚠 Gestión de Líneas":
 # PREDICCIÓN IA
 # ==========================================
 elif menu == "🤖 Predicción IA":
-    st.markdown("<h1 style='color: #58a6ff;'>🤖 Consola 05 // Predicción con Machine Learning</h1>", unsafe_allow_html=True)
+    st.markdown("<h1 style='color: #16a085;'>🤖 Consola 05 // Predicción con Machine Learning</h1>", unsafe_allow_html=True)
+    
+    with st.expander("📚 Ver Fundamento de Machine Learning", expanded=False):
+        st.markdown("""
+        ### 🧠 ¿Por qué usar IA en un Centro de Comandos?
+        
+        Los métodos numéricos (EDOs, Raíces, Integración) son exactos, pero requieren **calcular paso a paso**. En una emergencia real, el operador no tiene tiempo de esperar a que la computadora simule 5,000 pasos de RK4.
+        
+        **La solución:** Entrenamos un modelo de **Random Forest** con 5,000 simulaciones numéricas previas. Así, el modelo *aprende* la física del frenado y puede predecir la distancia en **milisegundos**.
+        
+        **1. Algoritmo Utilizado:**
+        *   **Random Forest Regressor:** Crea múltiples árboles de decisión y promedia sus resultados para reducir el error.
+        
+        **2. Teoría de Errores (Métricas):**
+        *   *MAE (Error Absoluto Medio):* Promedio de los errores en metros.
+        *   *RMSE (Raíz del Error Cuadrático Medio):* Penaliza más los errores grandes.
+        
+        **3. Interpretabilidad (SHAP):**
+        *   Usamos la "Importancia de las Variables" para saber qué factor influye más en el riesgo (ej. la velocidad inicial).
+        """)
+    
     st.divider()
 
     try:
@@ -417,21 +520,20 @@ elif menu == "🤖 Predicción IA":
         prediccion = modelo.predict(entrada)[0]
         margen_ia = d_disp_ia - prediccion
         
-        if margen_ia > 5.0: st.markdown(f'<div style="background-color:#238636; padding:20px; border-radius:8px; border-left:10px solid #2ea043; font-family:Courier; font-weight:bold; color:white; margin-bottom:20px;">🟢 RIESGO BAJO // Margen: {margen_ia:.2f} m</div>', unsafe_allow_html=True)
-        elif margen_ia > 0: st.markdown(f'<div style="background-color:#9e6a03; padding:20px; border-radius:8px; border-left:10px solid #d29922; font-family:Courier; font-weight:bold; color:white; margin-bottom:20px;">🟡 RIESGO MODERADO // Margen: {margen_ia:.2f} m</div>', unsafe_allow_html=True)
-        else: st.markdown(f'<div style="background-color:#da3633; padding:20px; border-radius:8px; border-left:10px solid #f85149; font-family:Courier; font-weight:bold; color:white; margin-bottom:20px;">🔴 RIESGO CRÍTICO // Déficit: {abs(margen_ia):.2f} m</div>', unsafe_allow_html=True)
+        if margen_ia > 5.0: st.markdown(f'<div style="background-color:#27ae60; padding:20px; border-radius:8px; border-left:10px solid #2ecc71; font-weight:bold; color:white; margin-bottom:20px;">🟢 RIESGO BAJO // Margen: {margen_ia:.2f} m</div>', unsafe_allow_html=True)
+        elif margen_ia > 0: st.markdown(f'<div style="background-color:#f39c12; padding:20px; border-radius:8px; border-left:10px solid #f1c40f; font-weight:bold; color:white; margin-bottom:20px;">🟡 RIESGO MODERADO // Margen: {margen_ia:.2f} m</div>', unsafe_allow_html=True)
+        else: st.markdown(f'<div style="background-color:#e74c3c; padding:20px; border-radius:8px; border-left:10px solid #c0392b; font-weight:bold; color:white; margin-bottom:20px;">🔴 RIESGO CRÍTICO // Déficit: {abs(margen_ia):.2f} m</div>', unsafe_allow_html=True)
             
         c1, c2 = st.columns(2)
         c1.metric("Distancia Predicha por IA", f"{prediccion:.2f} m")
         c2.metric("Margen de Seguridad", f"{margen_ia:.2f} m", delta_color="inverse")
         
-        plt.style.use('dark_background')
         fig, ax = plt.subplots(figsize=(10, 4))
         importancias = modelo.feature_importances_
         variables = ['Velocidad Inicial', 'T. Reacción', 'Desaceleración', 'Distancia Disp.']
-        colors = ['#f85149' if imp > 0.4 else '#58a6ff' for imp in importancias]
-        ax.barh(variables, importancias, color=colors)
-        ax.set_title('Importancia de las Variables'); ax.grid(True, color='#30363d', linestyle=':')
+        colors = ['#e74c3c' if imp > 0.4 else '#2980b9' for imp in importancias]
+        ax.barh(variables, importancias, color=colors, height=0.6)
+        ax.set_title('Importancia de las Variables en la Predicción', fontweight='bold'); ax.grid(True, axis='x', linestyle='--', alpha=0.6)
         st.pyplot(fig)
             
     except Exception as e:
