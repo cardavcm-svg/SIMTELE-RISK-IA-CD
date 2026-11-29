@@ -18,12 +18,37 @@ from src.numerical_engine.sistemas_lineales import jacobi, gauss_seidel, lu_dool
 def init_db():
     conn = sqlite3.connect('simtele_risk.db')
     c = conn.cursor()
+    
+    # Tabla 1: Simulaciones (ya la tenías)
     c.execute('''CREATE TABLE IF NOT EXISTS simulaciones
                  (id INTEGER PRIMARY KEY AUTOINCREMENT, 
                   fecha TEXT, 
                   escenario TEXT, 
                   v0 REAL, tr REAL, a REAL, d_disp REAL, 
                   d_analitica REAL, d_numerica REAL, error_rel REAL)''')
+    
+    # Tabla 2: Líneas del Teleférico (NUEVA)
+    c.execute('''CREATE TABLE IF NOT EXISTS lineas_teleferico
+                 (id_linea INTEGER PRIMARY KEY, 
+                  nombre TEXT, 
+                  longitud_km REAL, 
+                  pendiente_promedio REAL, 
+                  estado_frenos TEXT, 
+                  ultimo_mantenimiento TEXT)''')
+    
+    # Insertar datos simulados si la tabla está vacía
+    c.execute('SELECT COUNT(*) FROM lineas_teleferico')
+    if c.fetchone()[0] == 0:
+        lineas = [
+            (1, "Línea Roja (16 de Julio)", 4.5, 25.0, "Bueno", "2026-09-15"),
+            (2, "Línea Amarilla (Ciudad Satélite)", 3.8, 22.0, "Desgastado", "2026-08-10"),
+            (3, "Línea Verde (Irpavi)", 3.2, 15.0, "Óptimo", "2026-10-20"),
+            (4, "Línea Celeste (El Alto)", 2.9, 12.0, "Bueno", "2026-10-05"),
+            (5, "Línea Naranja (Villa Fátima)", 4.1, 18.0, "Regular", "2026-09-01"),
+            (6, "Línea Blanca (San Rafael)", 2.5, 10.0, "Óptimo", "2026-11-01"),
+        ]
+        c.executemany('INSERT INTO lineas_teleferico VALUES (?, ?, ?, ?, ?, ?)', lineas)
+        
     conn.commit()
     conn.close()
 
@@ -44,10 +69,7 @@ st.set_page_config(page_title="SIMTELE-RISK", page_icon="🚡", layout="wide")
 if 'menu' not in st.session_state:
     st.session_state.menu = "Inicio"
 
-opciones_menu = ["Inicio", "Módulo 1: Detención", "Módulo 2: Deterioro", "Módulo 3: Oscilaciones", "Módulo 4: Sensores", "🤖 Predicción IA", "Historial"]
-menu = st.sidebar.radio("Navegación", opciones_menu, index=opciones_menu.index(st.session_state.menu))
-st.session_state.menu = menu
-
+opciones_menu = ["Inicio", "Módulo 1: Detención", "Módulo 2: Deterioro", "Módulo 3: Oscilaciones", "Módulo 4: Sensores", "🚠 Gestión de Líneas", "🤖 Predicción IA", "Historial"]
 # ==========================================
 # INICIO: PANEL DE CONTROL GLOBAL
 # ==========================================
@@ -470,6 +492,59 @@ elif menu == "Módulo 4: Sensores":
         with st.expander("📋 Ver Tabla de Nodos"):
             st.dataframe(pd.DataFrame({"Sensor": [f"S{i+1}" for i in range(len(x_p))], "x": x_p, "y": y_p}), use_container_width=True, hide_index=True)
 
+
+# ==========================================
+# GESTIÓN DE LÍNEAS DEL TELEFÉRICO
+# ==========================================
+elif menu == "🚠 Gestión de Líneas":
+    st.markdown("<h1 style='font-family: Courier New; color: #58a6ff;'>🚠 Centro de Gestión de Líneas</h1>", unsafe_allow_html=True)
+    st.write("Administración de flotas, estado de frenos y programación de mantenimiento por línea.")
+    
+    # 1. Cargar datos de la base de datos
+    conn = sqlite3.connect('simtele_risk.db')
+    df_lineas = pd.read_sql_query("SELECT * FROM lineas_teleferico", conn)
+    conn.close()
+    
+    # 2. Mostrar tabla general
+    st.markdown("### Estado General de la Red de Teleférico")
+    st.dataframe(df_lineas, use_container_width=True, hide_index=True)
+    
+    st.divider()
+    
+    # 3. Simulador de Mantenimiento
+    st.markdown("### Programar Mantenimiento Preventivo")
+    st.write("Selecciona una línea para calcular el desgaste de sus frenos basado en la pendiente y la longitud.")
+    
+    col1, col2 = st.columns(2)
+    with col1:
+        linea_seleccionada = st.selectbox("Seleccione la Línea:", df_lineas['nombre'].tolist())
+        
+        # Obtener datos de la línea elegida
+        datos_linea = df_lineas[df_lineas['nombre'] == linea_seleccionada].iloc[0]
+        
+        st.info(f"**Longitud:** {datos_linea['longitud_km']} km | **Pendiente Promedio:** {datos_linea['pendiente_promedio']}°")
+        st.warning(f"**Estado actual de frenos:** {datos_linea['estado_frenos']} | **Último mtto:** {datos_linea['ultimo_mantenimiento']}")
+        
+    with col2:
+        st.markdown("#### Simulación de Desgaste")
+        st.write("El desgaste es mayor si la línea es más larga y empinada.")
+        
+        # Lógica simple de desgaste (puede ser más compleja)
+        desgaste_estimado = (datos_linea['longitud_km'] * 0.1) + (datos_linea['pendiente_promedio'] * 0.05)
+        
+        st.metric("Índice de Desgaste (0-10)", f"{desgaste_estimado:.2f}")
+        
+        if desgaste_estimado > 4.0:
+            st.error("🔴 **CRÍTICO:** Mantenimiento inmediato requerido.")
+        elif desgaste_estimado > 2.5:
+            st.warning("🟡 **PRECAUCIÓN:** Programar mantenimiento este mes.")
+        else:
+            st.success("🟢 **ÓPTIMO:** Sin riesgos de desgaste.")
+            
+        if st.button("▶ REGISTRAR MANTENIMIENTO", type="primary", use_container_width=True):
+            # Aquí podrías actualizar la fecha de mantenimiento en la BD
+            st.toast(f"✅ Mantenimiento registrado para {linea_seleccionada}", icon="🔧")
+            st.success("Fecha de último mantenimiento actualizada a hoy (Simulación).")
 # ==========================================
 # PREDICCIÓN IA (CON DISEÑO DE CENTRO DE COMANDOS)
 # ==========================================
