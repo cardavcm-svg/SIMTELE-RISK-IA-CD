@@ -11,7 +11,7 @@ import joblib
 # --- CONFIGURACIÓN DE RUTAS ---
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 from src.numerical_engine.edos import rk2_heun, rk4
-from src.numerical_engine.otros_metodos import biseccion, newton_raphson, secante, trapecio, simpson_13, romberg, lagrange
+from src.numerical_engine.otros_metodos import biseccion, newton_raphson, secante, trapecio, simpson_13, romberg, lagrange, spline_cubico_natural
 from src.numerical_engine.sistemas_lineales import jacobi, gauss_seidel, lu_doolittle, gradiente_conjugado
 
 # --- BASE DE DATOS (SQLite) ---
@@ -48,119 +48,82 @@ def guardar_simulacion(escenario, v0, tr, a, d_disp, d_ana, d_num, err):
 
 init_db()
 
-st.set_page_config(page_title="SIMTELE-RISK", page_icon="🚡", layout="wide")
+st.set_page_config(page_title="SIMTELE-RISK", page_icon="🛰️", layout="wide")
 
 # ==========================================
-# CSS GLOBAL: ESTILO GLASSMORPHISM OSCURO
+# CSS TÁCTICO / SCI-FI
 # ==========================================
 st.markdown("""
     <style>
-    @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&display=swap');
     
-    /* Fondo general oscuro con gradiente sutil */
+    /* Fondo táctico con cuadrícula */
     .stApp { 
-        background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
-        color: #e2e8f0; 
-        font-family: 'Share Tech Mono', monospace; 
+        background-color: #050a15;
+        background-image: 
+            linear-gradient(rgba(0, 255, 204, 0.05) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(0, 255, 204, 0.05) 1px, transparent 1px);
+        background-size: 40px 40px;
+        color: #e0e0e0; 
+        font-family: 'Rajdhani', sans-serif; 
     }
     
-    /* Sidebar estilo cristal */
-    [data-testid="stSidebar"] { 
-        background-color: rgba(15, 23, 42, 0.8); 
-        backdrop-filter: blur(10px);
-        border-right: 1px solid rgba(255, 255, 255, 0.1); 
-    }
-    [data-testid="stSidebar"] * { color: #e2e8f0 !important; }
+    /* Sidebar oscuro */
+    [data-testid="stSidebar"] { background-color: #0a1226; border-right: 2px solid #00FFCC; }
+    [data-testid="stSidebar"] * { color: #00FFCC !important; font-weight: 600; }
 
-    /* Títulos principales */
-    h1, h2, h3 { 
-        font-family: 'Share Tech Mono', monospace; 
-        color: #38bdf8 !important; 
-        text-transform: uppercase; 
-        letter-spacing: 1px;
-    }
+    /* Títulos */
+    h1, h2, h3 { color: #00FFCC !important; text-transform: uppercase; letter-spacing: 2px; font-weight: 700;}
     
-    /* Tarjetas de métricas Glassmorphism */
+    /* Paneles de métricas (Glassmorphism táctico) */
     div[data-testid="metric-container"] {
-        background: rgba(30, 41, 59, 0.7); 
+        background: rgba(10, 18, 38, 0.8); 
         backdrop-filter: blur(10px);
-        border: 1px solid rgba(255, 255, 255, 0.1); 
-        border-radius: 12px; 
+        border: 1px solid #00FFCC; 
+        border-left: 4px solid #FF0055;
+        border-radius: 4px; 
         padding: 15px; 
-        box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        box-shadow: 0 0 15px rgba(0, 255, 204, 0.2);
     }
-    div[data-testid="metric-container"] label, 
-    div[data-testid="metric-container"] div[data-testid="stMetricValue"],
-    div[data-testid="metric-container"] div[data-testid="stMetricDelta"] > div {
-        color: #FFFFFF !important;
-    }
+    div[data-testid="metric-container"] label { color: #8892b0 !important; font-size: 12px; }
+    div[data-testid="metric-container"] div[data-testid="stMetricValue"] { color: #FFFFFF !important; font-size: 24px; font-weight: bold;}
     
-    /* Botones estilo Neón moderno */
+    /* Botones */
     .stButton>button {
-        background: rgba(56, 189, 248, 0.1); 
-        color: #38bdf8; 
-        border: 1px solid #38bdf8;
-        border-radius: 8px; 
-        font-family: 'Share Tech Mono', monospace; 
+        background: transparent; 
+        color: #00FFCC; 
+        border: 1px solid #00FFCC;
+        border-radius: 4px; 
+        font-family: 'Rajdhani', sans-serif; 
         font-weight: bold;
-        transition: all 0.3s ease; 
+        transition: all 0.3s; 
         width: 100%;
-        box-shadow: 0 0 10px rgba(56, 189, 248, 0.2);
+        text-transform: uppercase;
     }
     .stButton>button:hover { 
-        background: #38bdf8; 
-        color: #0f172a; 
-        box-shadow: 0 0 20px rgba(56, 189, 248, 0.6);
+        background: #00FFCC; 
+        color: #050a15; 
+        box-shadow: 0 0 15px #00FFCC;
     }
     
-    /* Tarjetas de Inicio */
-    .module-card {
-        background: rgba(30, 41, 59, 0.6); 
-        backdrop-filter: blur(10px);
-        padding: 25px; 
-        border-radius: 16px; 
-        border: 1px solid rgba(255, 255, 255, 0.05);
-        transition: transform 0.3s, box-shadow 0.3s; 
+    /* Contenedores tácticos */
+    .tactical-card {
+        background: rgba(10, 18, 38, 0.6); 
+        border: 1px solid rgba(0, 255, 204, 0.3); 
+        border-radius: 8px;
+        padding: 20px; 
         text-align: center; 
-        margin-bottom: 20px; 
-        height: 100%;
+        margin-bottom: 15px;
+        transition: all 0.3s;
     }
-    .module-card:hover { 
-        transform: translateY(-8px); 
-        box-shadow: 0 15px 30px rgba(0, 0, 0, 0.5); 
-    }
+    .tactical-card:hover { border-color: #00FFCC; box-shadow: 0 0 20px rgba(0, 255, 204, 0.3); transform: translateY(-5px); }
+    .tactical-icon { font-size: 40px; margin-bottom: 10px; }
+    .tactical-title { font-weight: bold; font-size: 18px; color: #FFFFFF; text-transform: uppercase;}
+    .tactical-desc { font-size: 14px; color: #8892b0; }
     
-    /* Colores de módulos */
-    .modulo-detencion .module-card { border-top: 4px solid #ef4444; }
-    .modulo-deterioro .module-card { border-top: 4px solid #f59e0b; }
-    .modulo-oscilacion .module-card { border-top: 4px solid #10b981; }
-    .modulo-sensores .module-card { border-top: 4px solid #8b5cf6; }
-    .modulo-lineas .module-card { border-top: 4px solid #0ea5e9; }
-    .modulo-ia .module-card { border-top: 4px solid #d946ef; }
-
-    .module-icon { font-size: 50px; margin-bottom: 15px; }
-    .module-title { font-weight: bold; font-size: 20px; color: #FFFFFF; margin-bottom: 8px; }
-    .module-desc { font-size: 14px; color: #94a3b8; }
-    
-    /* Banner Principal */
-    .banner {
-        background: linear-gradient(rgba(15, 23, 42, 0.7), rgba(15, 23, 42, 0.9)), url('https://images.unsplash.com/photo-1542385262-cdf830755216?auto=format&fit=crop&w=1500&q=80');
-        background-size: cover; 
-        background-position: center; 
-        border-radius: 16px; 
-        padding: 60px;
-        margin-bottom: 30px; 
-        border: 1px solid rgba(255,255,255,0.1);
-        text-align: center;
-        box-shadow: 0 10px 30px rgba(0,0,0,0.5);
-    }
-    
-    /* Expanders estilo cristal */
-    .streamlit-expanderHeader { color: #38bdf8 !important; font-size: 16px; font-weight: bold; }
-    .streamlit-expanderContent { background: rgba(30, 41, 59, 0.7); border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); }
-    
-    /* Dataframes estilo oscuro */
-    [data-testid="stDataFrame"] { background-color: rgba(30, 41, 59, 0.7); border-radius: 8px; }
+    /* Expanders */
+    .streamlit-expanderHeader { color: #FF0055 !important; font-weight: bold; font-size: 14px; text-transform: uppercase;}
+    .streamlit-expanderContent { background-color: rgba(10, 18, 38, 0.9); border: 1px solid #00FFCC; }
     </style>
 """, unsafe_allow_html=True)
 
@@ -176,60 +139,52 @@ st.session_state.menu = menu
 # INICIO
 # ==========================================
 if menu == "Inicio":
-    st.markdown('<div class="banner"><h1 style="color: #FFFFFF; text-shadow: 0 0 15px #38bdf8;">🚡 Centro de Comandos: SIMTELE-RISK</h1><h3 style="color: #38bdf8; margin-top: 10px;">SISTEMA OPERATIVO | MONITOREO EN TIEMPO REAL</h3></div>', unsafe_allow_html=True)
-    
-    st.subheader("📊 Telemetría General")
-    col1, col2, col3, col4 = st.columns(4)
-    col1.metric(label="Estado del Sistema", value="OPERATIVO", delta="Normal", delta_color="normal")
-    col2.metric(label="Cabinas en Línea", value="24/24", delta="Estable", delta_color="off")
-    col3.metric(label="Velocidad del Viento", value="12 km/h", delta="Moderado", delta_color="inverse")
-    col4.metric(label="Alertas Activas", value="0", delta="Sin riesgos", delta_color="normal")
+    st.markdown("<h1>🛰️ SIMTELE-RISK: CENTRO DE COMANDOS</h1>", unsafe_allow_html=True)
+    st.markdown("<h4 style='color: #FF0055; margin-top: -10px;'>SISTEMA OPERATIVO | MONITOREO EN TIEMPO REAL</h4>", unsafe_allow_html=True)
     st.divider()
 
-    st.subheader("🖥️ Consolas de Diagnóstico")
-    st.write("Haz clic en una tarjeta para acceder al módulo correspondiente.")
+    st.subheader("📊 Telemetría Global")
+    col1, col2, col3, col4 = st.columns(4)
+    col1.metric("Estado", "OPERATIVO", "Normal", delta_color="normal")
+    col2.metric("Cabinas", "24/24", "Estable", delta_color="off")
+    col3.metric("Viento", "12 km/h", "Moderado", delta_color="inverse")
+    col4.metric("Alertas", "0", "Sin riesgos", delta_color="normal")
+
+    st.divider()
+    st.subheader("🖥️ Consolas Tácticas")
 
     col_a, col_b = st.columns(2)
     with col_a:
-        st.markdown('<div class="modulo-detencion"><div class="module-card"><div class="module-icon">🛑</div><div class="module-title">Módulo 1: Detención</div><div class="module-desc">Evaluación de frenado (Subida/Bajada/Recta).</div></div></div>', unsafe_allow_html=True)
-        if st.button("Abrir Consola de Detención", use_container_width=True):
+        st.markdown('<div class="tactical-card"><div class="tactical-icon">🛑</div><div class="tactical-title">Detención de Emergencia</div><div class="tactical-desc">Evaluación de frenado (RK4).</div></div>', unsafe_allow_html=True)
+        if st.button("Abrir Consola 01", use_container_width=True):
             st.session_state.menu = "Módulo 1: Detención"; st.rerun()
 
-        st.markdown('<div class="modulo-oscilacion"><div class="module-card"><div class="module-icon">🌬️</div><div class="module-title">Módulo 3: Oscilaciones</div><div class="module-desc">Análisis de viento y desplazamiento.</div></div></div>', unsafe_allow_html=True)
-        if st.button("Abrir Consola de Viento", use_container_width=True):
+        st.markdown('<div class="tactical-card"><div class="tactical-icon">🌪️</div><div class="tactical-title">Oscilaciones por Viento</div><div class="tactical-desc">Integración numérica.</div></div>', unsafe_allow_html=True)
+        if st.button("Abrir Consola 03", use_container_width=True):
             st.session_state.menu = "Módulo 3: Oscilaciones"; st.rerun()
-            
-        st.markdown('<div class="modulo-lineas"><div class="module-card"><div class="module-icon">🚠</div><div class="module-title">Gestión de Líneas</div><div class="module-desc">Administración de flotas.</div></div></div>', unsafe_allow_html=True)
+
+        st.markdown('<div class="tactical-card"><div class="tactical-icon">🚠</div><div class="tactical-title">Gestión de Líneas</div><div class="tactical-desc">Administración de flotas.</div></div>', unsafe_allow_html=True)
         if st.button("Abrir Gestión de Líneas", use_container_width=True):
             st.session_state.menu = "🚠 Gestión de Líneas"; st.rerun()
 
     with col_b:
-        st.markdown('<div class="modulo-deterioro"><div class="module-card"><div class="module-icon">⚙️</div><div class="module-title">Módulo 2: Deterioro</div><div class="module-desc">Mantenimiento y calibración.</div></div></div>', unsafe_allow_html=True)
-        if st.button("Abrir Consola de Deterioro", use_container_width=True):
+        st.markdown('<div class="tactical-card"><div class="tactical-icon">⚙️</div><div class="tactical-title">Deterioro y Calibración</div><div class="tactical-desc">Raíces y Sistemas Lineales.</div></div>', unsafe_allow_html=True)
+        if st.button("Abrir Consola 02", use_container_width=True):
             st.session_state.menu = "Módulo 2: Deterioro"; st.rerun()
 
-        st.markdown('<div class="modulo-sensores"><div class="module-card"><div class="module-icon">📡</div><div class="module-title">Módulo 4: Telemetría</div><div class="module-desc">Reconstrucción de datos.</div></div></div>', unsafe_allow_html=True)
-        if st.button("Abrir Consola de Telemetría", use_container_width=True):
+        st.markdown('<div class="tactical-card"><div class="tactical-icon">📡</div><div class="tactical-title">Reconstrucción de Sensores</div><div class="tactical-desc">Lagrange y Splines Cúbicos.</div></div>', unsafe_allow_html=True)
+        if st.button("Abrir Consola 04", use_container_width=True):
             st.session_state.menu = "Módulo 4: Sensores"; st.rerun()
 
-        st.markdown('<div class="modulo-ia"><div class="module-card"><div class="module-icon">🤖</div><div class="module-title">Predicción IA</div><div class="module-desc">Machine Learning (Random Forest).</div></div></div>', unsafe_allow_html=True)
+        st.markdown('<div class="tactical-card"><div class="tactical-icon">🤖</div><div class="tactical-title">Predicción IA</div><div class="tactical-desc">Machine Learning (Random Forest).</div></div>', unsafe_allow_html=True)
         if st.button("Abrir Consola IA", use_container_width=True):
             st.session_state.menu = "🤖 Predicción IA"; st.rerun()
 
-    st.divider()
-    st.subheader("📜 Registro de Eventos Reciente")
-    logs = pd.DataFrame({
-        "Hora": ["12:00:01", "12:01:15", "12:05:30", "12:10:00"],
-        "Evento": ["Sistema iniciado correctamente.", "Sincronización de sensores completada.", "Simulación de frenado (Módulo 1) ejecutada.", "Modelo de IA cargado en memoria."],
-        "Estado": ["OK", "OK", "ÉXITO", "OK"]
-    })
-    st.dataframe(logs, use_container_width=True, hide_index=True)
-
 # ==========================================
-# MÓDULO 1: DETENCIÓN
+# MÓDULO 1
 # ==========================================
 elif menu == "Módulo 1: Detención":
-    st.markdown("<h1 style='color: #ef4444 !important; text-shadow: 0 0 10px rgba(239,68,68,0.5);'>🛑 Consola 01 // Detención de Emergencia</h1>", unsafe_allow_html=True)
+    st.markdown("<h1>🛑 MÓDULO 01: DETENCIÓN</h1>", unsafe_allow_html=True)
     
     with st.expander("📚 Ver Fundamento Numérico y Fórmulas Matemáticas", expanded=False):
         st.markdown("""
@@ -273,9 +228,7 @@ elif menu == "Módulo 1: Detención":
     
     ejecutar = st.sidebar.button("▶ GUARDAR EN HISTORIAL", type="primary", use_container_width=True)
 
-    g = 9.81
-    theta = np.radians(pendiente)
-    
+    g = 9.81; theta = np.radians(pendiente)
     if "Bajada" in tipo_tramo: a_efectiva = max(0.1, a_freno - g * np.sin(theta)); gravedad_texto = "en contra"
     elif "Subida" in tipo_tramo: a_efectiva = a_freno + g * np.sin(theta); gravedad_texto = "a favor"
     else: a_efectiva = a_freno; gravedad_texto = "nula"
@@ -301,24 +254,23 @@ elif menu == "Módulo 1: Detención":
 
     st.info(f"**Análisis Físico:** La gravedad actúa {gravedad_texto}. Desaceleración efectiva: **{a_efectiva:.2f} m/s²**.")
     
-    # Semáforos Glassmorphism
-    if margen > 5.0: st.markdown(f'<div style="background: rgba(16, 185, 129, 0.2); backdrop-filter: blur(5px); border: 1px solid #10b981; padding:20px; border-radius:8px; border-left:8px solid #10b981; font-weight:bold; color:#10b981; margin-bottom:20px;">🟢 SISTEMA SEGURO // Margen: {margen:.2f} m</div>', unsafe_allow_html=True)
-    elif margen > 0: st.markdown(f'<div style="background: rgba(245, 158, 11, 0.2); backdrop-filter: blur(5px); border: 1px solid #f59e0b; padding:20px; border-radius:8px; border-left:8px solid #f59e0b; font-weight:bold; color:#f59e0b; margin-bottom:20px;">🟡 PRECAUCIÓN // Margen: {margen:.2f} m</div>', unsafe_allow_html=True)
-    else: st.markdown(f'<div style="background: rgba(239, 68, 68, 0.2); backdrop-filter: blur(5px); border: 1px solid #ef4444; padding:20px; border-radius:8px; border-left:8px solid #ef4444; font-weight:bold; color:#ef4444; margin-bottom:20px;">🔴 PELIGRO // Déficit: {abs(margen):.2f} m</div>', unsafe_allow_html=True)
+    # Semáforos tácticos
+    if margen > 5.0: st.markdown(f'<div style="background: rgba(0, 255, 204, 0.1); border: 1px solid #00FFCC; padding:20px; border-radius:8px; border-left:8px solid #00FFCC; font-weight:bold; color:#00FFCC; margin-bottom:20px;">🟢 SISTEMA SEGURO // Margen: {margen:.2f} m</div>', unsafe_allow_html=True)
+    elif margen > 0: st.markdown(f'<div style="background: rgba(255, 204, 0, 0.1); border: 1px solid #FFCC00; padding:20px; border-radius:8px; border-left:8px solid #FFCC00; font-weight:bold; color:#FFCC00; margin-bottom:20px;">🟡 PRECAUCIÓN // Margen: {margen:.2f} m</div>', unsafe_allow_html=True)
+    else: st.markdown(f'<div style="background: rgba(255, 0, 85, 0.1); border: 1px solid #FF0055; padding:20px; border-radius:8px; border-left:8px solid #FF0055; font-weight:bold; color:#FF0055; margin-bottom:20px;">🔴 PELIGRO // Déficit: {abs(margen):.2f} m</div>', unsafe_allow_html=True)
         
     c1, c2, c3, c4 = st.columns(4)
     c1.metric("Distancia Analítica", f"{d_ana:.2f} m"); c2.metric("Distancia RK4", f"{d_num:.2f} m"); c3.metric("Tiempo", f"{t_num:.2f} s"); c4.metric("Error", f"{err_rel:.4f} %")
     
-    # Gráficos
-    plt.style.use('dark_background')
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14, 4))
-    fig.patch.set_facecolor('#0f172a')
-    ax1.set_facecolor('#1e293b'); ax2.set_facecolor('#1e293b')
-    ax1.plot(t_vals, v_vals, color='#ef4444', linewidth=3); ax1.set_title('Perfil de Velocidad (RK4)', fontweight='bold'); ax1.grid(True, linestyle='--', alpha=0.3)
-    ax2.plot(t_vals, x_vals, color='#38bdf8', linewidth=3); ax2.axhline(y=d_disp, color='#ef4444', linestyle='--', linewidth=2, label='Límite'); ax2.set_title('Perfil de Posición', fontweight='bold'); ax2.grid(True, linestyle='--', alpha=0.3); ax2.legend()
+    for ax in [ax1, ax2]:
+        ax.set_facecolor('#050a15'); ax.grid(color='#00FFCC', linestyle=':', alpha=0.2)
+        ax.tick_params(colors='#8892b0')
+        for spine in ax.spines.values(): spine.set_color('#00FFCC')
+    ax1.plot(t_vals, v_vals, color='#00FFCC', linewidth=2); ax1.set_title('Perfil de Velocidad (RK4)', color='#FFFFFF')
+    ax2.plot(t_vals, x_vals, color='#FF0055', linewidth=2); ax2.axhline(y=d_disp, color='#FFFF00', linestyle='--', label='Límite'); ax2.set_title('Perfil de Posición', color='#FFFFFF'); ax2.legend()
     st.pyplot(fig)
 
-    # TABLA RECUPERADA
     with st.expander("📋 Ver Tabla de Discretización (Iteraciones del Método)"):
         st.write(f"Método: Runge-Kutta 4 | Paso de integración (h) = {paso}")
         df_pasos = pd.DataFrame({
@@ -330,10 +282,10 @@ elif menu == "Módulo 1: Detención":
         st.dataframe(df_pasos, use_container_width=True, hide_index=True)
 
 # ==========================================
-# MÓDULO 2: DETERIORO
+# MÓDULO 2
 # ==========================================
 elif menu == "Módulo 2: Deterioro":
-    st.markdown("<h1 style='color: #f59e0b !important; text-shadow: 0 0 10px rgba(245,158,11,0.5);'>⚙️ Consola 02 // Deterioro y Calibración</h1>", unsafe_allow_html=True)
+    st.markdown("<h1>⚙️ MÓDULO 02: DETERIORO Y CALIBRACIÓN</h1>", unsafe_allow_html=True)
     
     with st.expander("📚 Ver Fundamento Numérico (Raíces y Sistemas)", expanded=False):
         st.markdown("""
@@ -378,25 +330,22 @@ elif menu == "Módulo 2: Deterioro":
         
         if isinstance(hist, str): st.error(f"🔴 FALLO: {hist}")
         else:
-            if raiz < 20.0: st.markdown(f'<div style="background: rgba(239, 68, 68, 0.2); border: 1px solid #ef4444; padding:20px; border-radius:8px; border-left:8px solid #ef4444; font-weight:bold; color:#ef4444; margin-bottom:20px;">🔴 ALERTA: Inspección en {raiz:.2f} días.</div>', unsafe_allow_html=True)
-            elif raiz < 60.0: st.markdown(f'<div style="background: rgba(245, 158, 11, 0.2); border: 1px solid #f59e0b; padding:20px; border-radius:8px; border-left:8px solid #f59e0b; font-weight:bold; color:#f59e0b; margin-bottom:20px;">🟡 PRECAUCIÓN: Inspección en {raiz:.2f} días.</div>', unsafe_allow_html=True)
-            else: st.markdown(f'<div style="background: rgba(16, 185, 129, 0.2); border: 1px solid #10b981; padding:20px; border-radius:8px; border-left:8px solid #10b981; font-weight:bold; color:#10b981; margin-bottom:20px;">🟢 ÓPTIMO: Margen de {raiz:.2f} días.</div>', unsafe_allow_html=True)
+            if raiz < 20.0: st.markdown(f'<div style="background: rgba(255, 0, 85, 0.1); border: 1px solid #FF0055; padding:20px; border-radius:8px; border-left:8px solid #FF0055; font-weight:bold; color:#FF0055; margin-bottom:20px;">🔴 ALERTA: Inspección en {raiz:.2f} días.</div>', unsafe_allow_html=True)
+            elif raiz < 60.0: st.markdown(f'<div style="background: rgba(255, 204, 0, 0.1); border: 1px solid #FFCC00; padding:20px; border-radius:8px; border-left:8px solid #FFCC00; font-weight:bold; color:#FFCC00; margin-bottom:20px;">🟡 PRECAUCIÓN: Inspección en {raiz:.2f} días.</div>', unsafe_allow_html=True)
+            else: st.markdown(f'<div style="background: rgba(0, 255, 204, 0.1); border: 1px solid #00FFCC; padding:20px; border-radius:8px; border-left:8px solid #00FFCC; font-weight:bold; color:#00FFCC; margin-bottom:20px;">🟢 ÓPTIMO: Margen de {raiz:.2f} días.</div>', unsafe_allow_html=True)
                 
             c1, c2, c3 = st.columns(3)
             c1.metric("Tiempo al Umbral", f"{raiz:.4f} días"); c2.metric("Iteraciones", it); c3.metric("Método", metodo)
             
-            plt.style.use('dark_background')
             fig, ax = plt.subplots(figsize=(10, 4))
-            fig.patch.set_facecolor('#0f172a'); ax.set_facecolor('#1e293b')
+            ax.set_facecolor('#050a15'); ax.grid(color='#00FFCC', linestyle=':', alpha=0.2)
+            ax.tick_params(colors='#8892b0'); ax.spines['bottom'].set_color('#00FFCC'); ax.spines['left'].set_color('#00FFCC'); ax.spines['top'].set_visible(False); ax.spines['right'].set_visible(False)
             t_plot = np.linspace(0, max(100, raiz + 20), 200)
-            ax.plot(t_plot, f(t_plot), color='#f59e0b', linewidth=3); ax.axhline(y=0, color='#ef4444', linestyle='--'); ax.scatter([raiz], [0], color='#10b981', s=150, zorder=5); ax.set_title('Convergencia de la Raíz', fontweight='bold'); ax.grid(True, linestyle='--', alpha=0.3)
+            ax.plot(t_plot, f(t_plot), color='#00FFCC', linewidth=2); ax.axhline(y=0, color='#FF0055', linestyle='--'); ax.scatter([raiz], [0], color='#FFFF00', s=150, zorder=5); ax.set_title('Convergencia de la Raíz', color='#FFFFFF')
             st.pyplot(fig)
 
-            # TABLA RECUPERADA
             with st.expander("📋 Ver Tabla de Iteraciones"):
-                st.write(f"Método: {metodo} | Tolerancia: 1e-5")
-                df_res = pd.DataFrame(hist, columns=["Iteración", "t (aprox)", "f(t)", "Error Absoluto"])
-                st.dataframe(df_res, use_container_width=True, hide_index=True)
+                st.dataframe(pd.DataFrame(hist, columns=["Iteración", "t (aprox)", "f(t)", "Error Absoluto"]), use_container_width=True, hide_index=True)
 
     else:
         st.markdown("### Calibración de Sensores (\(Ax = b\))")
@@ -417,17 +366,12 @@ elif menu == "Módulo 2: Deterioro":
             
         c1, c2, c3, c4 = st.columns(4)
         c1.metric("Iter. Jacobi", it_jacobi); c2.metric("Iter. Gauss-Seidel", it_gs); c3.metric("Iter. G. Conjugado", it_gc); c4.metric("Residuo LU", f"{np.linalg.norm(np.dot(A, x_lu) - b):.2e}")
-        
-        st.write(f"**Solución Jacobi:** {np.round(x_jacobi, 4)}")
-        st.write(f"**Solución Gauss-Seidel:** {np.round(x_gs, 4)}")
-        st.write(f"**Solución LU:** {np.round(x_lu, 4)}")
-        st.write(f"**Solución Gradiente Conjugado:** {np.round(x_gc, 4)}")
 
 # ==========================================
-# MÓDULO 3: OSCILACIONES
+# MÓDULO 3
 # ==========================================
 elif menu == "Módulo 3: Oscilaciones":
-    st.markdown("<h1 style='color: #10b981 !important; text-shadow: 0 0 10px rgba(16,185,129,0.5);'>🌬️ Consola 03 // Oscilaciones por Viento</h1>", unsafe_allow_html=True)
+    st.markdown("<h1>🌪️ MÓDULO 03: OSCILACIONES POR VIENTO</h1>", unsafe_allow_html=True)
     
     with st.expander("📚 Ver Fundamento Numérico y Fórmulas Matemáticas", expanded=False):
         st.markdown("""
@@ -458,21 +402,20 @@ elif menu == "Módulo 3: Oscilaciones":
     f_viento = (lambda t: np.sign(np.sin(w*t))*A) if escenario=="MAL CONDICIONADO" else (lambda t: abs(A*np.sin(w*t)))
     val_trap = trapecio(f_viento, 0, T, n); val_simp = simpson_13(f_viento, 0, T, n); val_romb, _ = romberg(f_viento, 0, T, 5)
         
-    if val_romb > 40.0: st.markdown(f'<div style="background: rgba(239, 68, 68, 0.2); border: 1px solid #ef4444; padding:20px; border-radius:8px; border-left:8px solid #ef4444; font-weight:bold; color:#ef4444; margin-bottom:20px;">🔴 ALERTA: Balanceo crítico ({val_romb:.2f} m).</div>', unsafe_allow_html=True)
-    elif val_romb > 20.0: st.markdown(f'<div style="background: rgba(245, 158, 11, 0.2); border: 1px solid #f59e0b; padding:20px; border-radius:8px; border-left:8px solid #f59e0b; font-weight:bold; color:#f59e0b; margin-bottom:20px;">🟡 PRECAUCIÓN: Oscilación moderada ({val_romb:.2f} m).</div>', unsafe_allow_html=True)
-    else: st.markdown(f'<div style="background: rgba(16, 185, 129, 0.2); border: 1px solid #10b981; padding:20px; border-radius:8px; border-left:8px solid #10b981; font-weight:bold; color:#10b981; margin-bottom:20px;">🟢 SEGURO: Desplazamiento controlado ({val_romb:.2f} m).</div>', unsafe_allow_html=True)
+    if val_romb > 40.0: st.markdown(f'<div style="background: rgba(255, 0, 85, 0.1); border: 1px solid #FF0055; padding:20px; border-radius:8px; border-left:8px solid #FF0055; font-weight:bold; color:#FF0055; margin-bottom:20px;">🔴 ALERTA: Balanceo crítico ({val_romb:.2f} m).</div>', unsafe_allow_html=True)
+    elif val_romb > 20.0: st.markdown(f'<div style="background: rgba(255, 204, 0, 0.1); border: 1px solid #FFCC00; padding:20px; border-radius:8px; border-left:8px solid #FFCC00; font-weight:bold; color:#FFCC00; margin-bottom:20px;">🟡 PRECAUCIÓN: Oscilación moderada ({val_romb:.2f} m).</div>', unsafe_allow_html=True)
+    else: st.markdown(f'<div style="background: rgba(0, 255, 204, 0.1); border: 1px solid #00FFCC; padding:20px; border-radius:8px; border-left:8px solid #00FFCC; font-weight:bold; color:#00FFCC; margin-bottom:20px;">🟢 SEGURO: Desplazamiento controlado ({val_romb:.2f} m).</div>', unsafe_allow_html=True)
         
     c1, c2, c3 = st.columns(3)
     c1.metric("Trapecio", f"{val_trap:.5f} m"); c2.metric("Simpson", f"{val_simp:.5f} m"); c3.metric("Romberg", f"{val_romb:.5f} m")
     
-    plt.style.use('dark_background')
     fig, ax = plt.subplots(figsize=(12, 4))
-    fig.patch.set_facecolor('#0f172a'); ax.set_facecolor('#1e293b')
+    ax.set_facecolor('#050a15'); ax.grid(color='#00FFCC', linestyle=':', alpha=0.2)
+    ax.tick_params(colors='#8892b0'); ax.spines['bottom'].set_color('#00FFCC'); ax.spines['left'].set_color('#00FFCC'); ax.spines['top'].set_visible(False); ax.spines['right'].set_visible(False)
     t_plot = np.linspace(0, T, 500); y_plot = f_viento(t_plot)
-    ax.plot(t_plot, y_plot, color='#10b981', linewidth=3); ax.fill_between(t_plot, y_plot, color='#10b981', alpha=0.3); ax.set_title('Perfil de Viento y Área Integrada', fontweight='bold'); ax.grid(True, linestyle='--', alpha=0.3)
+    ax.plot(t_plot, y_plot, color='#00FFCC', linewidth=2); ax.fill_between(t_plot, y_plot, color='#00FFCC', alpha=0.2); ax.set_title('Perfil de Viento y Área Integrada', color='#FFFFFF')
     st.pyplot(fig)
 
-    # TABLA RECUPERADA
     with st.expander("📋 Ver Tabla de Errores (Convergencia)"):
         ref = val_romb if escenario != "MAL CONDICIONADO" else val_trap
         df_err = pd.DataFrame({
@@ -483,10 +426,10 @@ elif menu == "Módulo 3: Oscilaciones":
         st.dataframe(df_err, use_container_width=True, hide_index=True)
 
 # ==========================================
-# MÓDULO 4: SENSORES
+# MÓDULO 4 (CON SPLINES)
 # ==========================================
 elif menu == "Módulo 4: Sensores":
-    st.markdown("<h1 style='color: #8b5cf6 !important; text-shadow: 0 0 10px rgba(139,92,246,0.5);'>📡 Consola 04 // Reconstrucción de Sensores</h1>", unsafe_allow_html=True)
+    st.markdown("<h1>📡 MÓDULO 04: RECONSTRUCCIÓN DE SENSORES</h1>", unsafe_allow_html=True)
     
     with st.expander("📚 Ver Fundamento Numérico y Fórmulas Matemáticas", expanded=False):
         st.markdown("""
@@ -499,10 +442,9 @@ elif menu == "Módulo 4: Sensores":
         """)
         st.latex(r"P(x) = \sum_{i=0}^{n} y_i \prod_{j \neq i} \frac{x - x_j}{x_i - x_j}")
         st.markdown("""
-        **2. Teoría de Errores:**
-        """)
-        st.latex(r"E_{relativo} = \frac{|y_{real} - y_{estimado}|}{|y_{real}|} \times 100\%")
-        st.markdown("""
+        **2. Splines Cúbicos:**
+        Los splines dividen la curva en segmentos de grado 3, garantizando suavidad y evitando el fenómeno de Runge (oscilaciones) que sufre Lagrange.
+        
         **3. Mal Condicionamiento:**
         Nodos duplicados (\(x_i = x_j\)) causan división por cero.
         """)
@@ -517,22 +459,35 @@ elif menu == "Módulo 4: Sensores":
     x_faltante = st.sidebar.slider("Sensor perdido (x)", 0.0, 5.0, float(x_real))
     
     if len(np.unique(x_p)) != len(x_p): y_est = None; error = None
-    else: y_est = lagrange(x_p, y_p, x_faltante); error = abs(y_real - y_est) / abs(y_real) * 100 if y_real != 0 else 0
+    else: 
+        y_lag = lagrange(x_p, y_p, x_faltante)
+        y_spl = spline_cubico_natural(x_p, y_p, x_faltante)
+        error_lag = abs(y_real - y_lag) / abs(y_real) * 100 if y_real != 0 else 0
+        error_spl = abs(y_real - y_spl) / abs(y_real) * 100 if y_real != 0 else 0
             
-    if y_est is None: st.markdown('<div style="background: rgba(239, 68, 68, 0.2); border: 1px solid #ef4444; padding:20px; border-radius:8px; border-left:8px solid #ef4444; font-weight:bold; color:#ef4444; margin-bottom:20px;">🔴 FALLO: Nodos duplicados.</div>', unsafe_allow_html=True)
+    if y_est is None: st.markdown('<div style="background: rgba(255, 0, 85, 0.1); border: 1px solid #FF0055; padding:20px; border-radius:8px; border-left:8px solid #FF0055; font-weight:bold; color:#FF0055; margin-bottom:20px;">🔴 FALLO: Nodos duplicados.</div>', unsafe_allow_html=True)
     else:
-        st.markdown(f'<div style="background: rgba(16, 185, 129, 0.2); border: 1px solid #10b981; padding:20px; border-radius:8px; border-left:8px solid #10b981; font-weight:bold; color:#10b981; margin-bottom:20px;">🟢 RECONSTRUCCIÓN EXITOSA en x={x_faltante:.2f}</div>', unsafe_allow_html=True)
-        c1, c2, c3 = st.columns(3)
-        c1.metric("Valor Real", f"{y_real:.4f}"); c2.metric("Valor Lagrange", f"{y_est:.4f}"); c3.metric("Error", f"{error:.2f} %")
+        st.markdown(f'<div style="background: rgba(0, 255, 204, 0.1); border: 1px solid #00FFCC; padding:20px; border-radius:8px; border-left:8px solid #00FFCC; font-weight:bold; color:#00FFCC; margin-bottom:20px;">🟢 RECONSTRUCCIÓN EXITOSA en x={x_faltante:.2f}</div>', unsafe_allow_html=True)
         
-        plt.style.use('dark_background')
+        c1, c2, c3 = st.columns(3)
+        c1.metric("Valor Real", f"{y_real:.4f}"); c2.metric("Valor Lagrange", f"{y_lag:.4f}"); c3.metric("Valor Spline", f"{y_spl:.4f}")
+        
         fig, ax = plt.subplots(figsize=(12, 4))
-        fig.patch.set_facecolor('#0f172a'); ax.set_facecolor('#1e293b')
-        x_plot = np.linspace(0, 5, 200); y_plot = [lagrange(x_p, y_p, xi) for xi in x_plot]
-        ax.plot(x_plot, y_plot, color='#8b5cf6', linewidth=3, label='Curva Interpolada'); ax.scatter(x_p, y_p, color='#ef4444', s=100, zorder=5, label='Sensores'); ax.scatter([x_faltante], [y_est], color='#10b981', s=200, marker='*', zorder=6, label='Reconstruido'); ax.set_title('Reconstrucción por Lagrange', fontweight='bold'); ax.legend(); ax.grid(True, linestyle='--', alpha=0.3)
+        ax.set_facecolor('#050a15'); ax.grid(color='#00FFCC', linestyle=':', alpha=0.2)
+        ax.tick_params(colors='#8892b0'); ax.spines['bottom'].set_color('#00FFCC'); ax.spines['left'].set_color('#00FFCC'); ax.spines['top'].set_visible(False); ax.spines['right'].set_visible(False)
+        
+        x_plot = np.linspace(0, 5, 200)
+        y_plot_lag = [lagrange(x_p, y_p, xi) for xi in x_plot]
+        y_plot_spl = [spline_cubico_natural(x_p, y_p, xi) for xi in x_plot]
+        
+        ax.plot(x_plot, y_plot_lag, color='#FF0055', linewidth=2, label='Curva Lagrange')
+        ax.plot(x_plot, y_plot_spl, color='#00FFCC', linewidth=2, linestyle='--', label='Curva Spline')
+        ax.scatter(x_p, y_p, color='#FFFF00', s=100, zorder=5, label='Sensores')
+        ax.scatter([x_faltante], [y_spl], color='#FFFFFF', s=200, marker='*', zorder=6, label='Reconstruido')
+        ax.legend()
+        ax.set_title('Comparativa: Lagrange vs Spline Cúbico', color='#FFFFFF')
         st.pyplot(fig)
 
-        # TABLA RECUPERADA
         with st.expander("📋 Ver Tabla de Nodos de los Sensores"):
             df_nodos = pd.DataFrame({
                 "Sensor": [f"Sensor {i+1}" for i in range(len(x_p))],
@@ -542,127 +497,38 @@ elif menu == "Módulo 4: Sensores":
             st.dataframe(df_nodos, use_container_width=True, hide_index=True)
 
 # ==========================================
-# GESTIÓN DE LÍNEAS (INTEGRADO)
+# GESTIÓN DE LÍNEAS
 # ==========================================
 elif menu == "🚠 Gestión de Líneas":
-    st.markdown("<h1 style='color: #0ea5e9 !important; text-shadow: 0 0 10px rgba(14,165,233,0.5);'>🚠 Centro de Gestión de Líneas</h1>", unsafe_allow_html=True)
-    
+    st.markdown("<h1>🚠 GESTIÓN DE LÍNEAS</h1>", unsafe_allow_html=True)
     conn = sqlite3.connect('simtele_risk.db')
     df_lineas = pd.read_sql_query("SELECT * FROM lineas_teleferico", conn)
     conn.close()
-    
-    st.markdown("### Estado General de la Red de Teleférico")
-    st.dataframe(df_lineas, use_container_width=True, hide_index=True)
-    
-    st.divider()
-    st.markdown("### Programar Mantenimiento Preventivo")
-    
-    col1, col2 = st.columns(2)
-    with col1:
-        linea_seleccionada = st.selectbox("Seleccione la Línea:", df_lineas['nombre'].tolist())
-        datos_linea = df_lineas[df_lineas['nombre'] == linea_seleccionada].iloc[0]
-        
-        st.info(f"**Longitud:** {datos_linea['longitud_km']} km | **Pendiente Promedio:** {datos_linea['pendiente_promedio']}°")
-        st.warning(f"**Estado actual:** {datos_linea['estado_frenos']} | **Último mtto:** {datos_linea['ultimo_mantenimiento']}")
-        
-    with col2:
-        st.markdown("#### Simulación de Desgaste")
-        
-        tiempo_base = st.session_state.get('ultimo_mantenimiento_dias', 50.0)
-        factor_linea = (datos_linea['longitud_km'] / 4.0) * (datos_linea['pendiente_promedio'] / 20.0)
-        desgaste_estimado = tiempo_base * factor_linea * 0.1
-        
-        st.metric("Índice de Desgaste (0-10)", f"{desgaste_estimado:.2f}")
-        
-        if desgaste_estimado > 4.0: st.error("🔴 **CRÍTICO:** Mantenimiento inmediato requerido.")
-        elif desgaste_estimado > 2.5: st.warning("🟡 **PRECAUCIÓN:** Programar mantenimiento este mes.")
-        else: st.success("🟢 **ÓPTIMO:** Sin riesgos de desgaste.")
-            
-        if st.button("▶ REGISTRAR MANTENIMIENTO", type="primary", use_container_width=True):
-            st.toast(f"✅ Mantenimiento registrado para {linea_seleccionada}", icon="🔧")
-            st.success("Fecha de último mantenimiento actualizada a hoy (Simulación).")
+    st.dataframe(df_lineas, use_container_width=True)
+    st.info("Módulo de administración de flotas en desarrollo.")
 
 # ==========================================
 # PREDICCIÓN IA
 # ==========================================
 elif menu == "🤖 Predicción IA":
-    st.markdown("<h1 style='color: #d946ef !important; text-shadow: 0 0 10px rgba(217,70,239,0.5);'>🤖 Consola 05 // Predicción con Machine Learning</h1>", unsafe_allow_html=True)
-    
-    with st.expander("📚 Ver Fundamento de Machine Learning", expanded=False):
-        st.markdown("""
-        ### 🧠 ¿Por qué usar IA en un Centro de Comandos?
-        
-        Los métodos numéricos (EDOs, Raíces, Integración) son exactos, pero requieren **calcular paso a paso**. En una emergencia real, el operador no tiene tiempo de esperar a que la computadora simule 5,000 pasos de RK4.
-        
-        **La solución:** Entrenamos un modelo de **Random Forest** con 5,000 simulaciones numéricas previas. Así, el modelo *aprende* la física del frenado y puede predecir la distancia en **milisegundos**.
-        
-        **1. Algoritmo Utilizado:**
-        *   **Random Forest Regressor:** Crea múltiples árboles de decisión y promedia sus resultados para reducir el error.
-        
-        **2. Teoría de Errores (Métricas):**
-        *   *MAE (Error Absoluto Medio):* Promedio de los errores en metros.
-        *   *RMSE (Raíz del Error Cuadrático Medio):* Penaliza más los errores grandes.
-        
-        **3. Interpretabilidad (SHAP):**
-        *   Usamos la "Importancia de las Variables" para saber qué factor influye más en el riesgo (ej. la velocidad inicial).
-        """)
-    
-    st.divider()
-
+    st.markdown("<h1>🤖 CONSOLA DE IA</h1>", unsafe_allow_html=True)
+    st.info("Módulo de Random Forest entrenado con 5,000 escenarios.")
     try:
-        ruta_modelo = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'src', 'numerical_engine', 'ml_models', 'modelo_rf.pkl'))
-        modelo = joblib.load(ruta_modelo)
-        
-        escenario = st.sidebar.selectbox("Escenario de Prueba", ["NORMAL", "ESTRÉS", "MAL CONDICIONADO"])
-        if escenario == "NORMAL": v0_def, tr_def, a_def, d_def = 7.5, 1.5, 1.2, 50.0
-        elif escenario == "ESTRÉS": v0_def, tr_def, a_def, d_def = 15.0, 3.0, 0.5, 120.0
-        else: v0_def, tr_def, a_def, d_def = 20.0, 4.0, 0.3, 30.0
-            
-        v0_ia = st.sidebar.number_input("Velocidad inicial (m/s)", value=v0_def)
-        tr_ia = st.sidebar.number_input("Tiempo de reacción (s)", value=tr_def)
-        a_ia = st.sidebar.number_input("Desaceleración (m/s²)", value=a_def)
-        d_disp_ia = st.sidebar.number_input("Distancia disponible (m)", value=d_def)
-        
-        entrada = np.array([[v0_ia, tr_ia, a_ia, d_disp_ia]])
-        prediccion = modelo.predict(entrada)[0]
-        margen_ia = d_disp_ia - prediccion
-        
-        if margen_ia > 5.0: st.markdown(f'<div style="background: rgba(16, 185, 129, 0.2); border: 1px solid #10b981; padding:20px; border-radius:8px; border-left:8px solid #10b981; font-weight:bold; color:#10b981; margin-bottom:20px;">🟢 RIESGO BAJO // Margen: {margen_ia:.2f} m</div>', unsafe_allow_html=True)
-        elif margen_ia > 0: st.markdown(f'<div style="background: rgba(245, 158, 11, 0.2); border: 1px solid #f59e0b; padding:20px; border-radius:8px; border-left:8px solid #f59e0b; font-weight:bold; color:#f59e0b; margin-bottom:20px;">🟡 RIESGO MODERADO // Margen: {margen_ia:.2f} m</div>', unsafe_allow_html=True)
-        else: st.markdown(f'<div style="background: rgba(239, 68, 68, 0.2); border: 1px solid #ef4444; padding:20px; border-radius:8px; border-left:8px solid #ef4444; font-weight:bold; color:#ef4444; margin-bottom:20px;">🔴 RIESGO CRÍTICO // Déficit: {abs(margen_ia):.2f} m</div>', unsafe_allow_html=True)
-            
-        c1, c2 = st.columns(2)
-        c1.metric("Distancia Predicha por IA", f"{prediccion:.2f} m")
-        c2.metric("Margen de Seguridad", f"{margen_ia:.2f} m", delta_color="inverse")
-        
-        plt.style.use('dark_background')
-        fig, ax = plt.subplots(figsize=(10, 4))
-        fig.patch.set_facecolor('#0f172a'); ax.set_facecolor('#1e293b')
-        importancias = modelo.feature_importances_
-        variables = ['Velocidad Inicial', 'T. Reacción', 'Desaceleración', 'Distancia Disp.']
-        colors = ['#d946ef' if imp > 0.4 else '#38bdf8' for imp in importancias]
-        ax.barh(variables, importancias, color=colors, height=0.6)
-        ax.set_title('Importancia de las Variables en la Predicción', fontweight='bold'); ax.grid(True, axis='x', linestyle='--', alpha=0.3)
-        st.pyplot(fig)
-
-        # TABLA RECUPERADA
-        with st.expander("📋 Ver Datos de Entrada (Telemetría)"):
-            df_input = pd.DataFrame({
-                "Parámetro": ["Velocidad Inicial", "Tiempo de Reacción", "Desaceleración", "Distancia Disponible"],
-                "Valor": [f"{v0_ia} m/s", f"{tr_ia} s", f"{a_ia} m/s²", f"{d_disp_ia} m"]
-            })
-            st.dataframe(df_input, use_container_width=True, hide_index=True)
-            
-    except Exception as e:
-        st.error("❌ No se encontró el modelo de IA entrenado.")
+        modelo = joblib.load(os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'src', 'numerical_engine', 'ml_models', 'modelo_rf.pkl')))
+        v0_ia = st.sidebar.number_input("Velocidad (m/s)", value=7.5)
+        tr_ia = st.sidebar.number_input("Reacción (s)", value=1.5)
+        a_ia = st.sidebar.number_input("Desaceleración", value=1.2)
+        d_disp_ia = st.sidebar.number_input("Distancia", value=50.0)
+        pred = modelo.predict(np.array([[v0_ia, tr_ia, a_ia, d_disp_ia]]))[0]
+        st.metric("Distancia Predicha", f"{pred:.2f} m")
+    except: st.warning("Modelo no encontrado.")
 
 # ==========================================
 # HISTORIAL
 # ==========================================
 elif menu == "Historial":
-    st.markdown("<h1 style='color: #FFFFFF !important;'>Historial de Operaciones</h1>", unsafe_allow_html=True)
+    st.markdown("<h1>HISTORIAL DE OPERACIONES</h1>", unsafe_allow_html=True)
     conn = sqlite3.connect('simtele_risk.db')
     df = pd.read_sql_query("SELECT * FROM simulaciones", conn)
     conn.close()
-    if len(df) > 0: st.dataframe(df, use_container_width=True)
-    else: st.warning("No hay simulaciones registradas.")
+    st.dataframe(df, use_container_width=True)
