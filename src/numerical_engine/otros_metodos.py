@@ -97,3 +97,40 @@ def lagrange(x_puntos, y_puntos, x_eval):
                 termino *= (x_eval - x_puntos[j]) / (x_puntos[i] - x_puntos[j])
         y_eval += termino
     return y_eval
+# ==========================================
+# MÓDULO 4: splines cubicos
+# ==========================================
+def spline_cubico_natural(x, y, xi):
+    n = len(x) - 1
+    h = np.diff(x)
+    alpha = np.zeros(n)
+    for i in range(1, n):
+        alpha[i] = (3/h[i]) * (y[i+1] - y[i]) - (3/h[i-1]) * (y[i] - y[i-1])
+    
+    l = np.ones(n+1)
+    mu = np.zeros(n+1)
+    z = np.zeros(n+1)
+    
+    for i in range(1, n):
+        l[i] = 2*(x[i+1] - x[i-1]) - h[i-1]*mu[i-1]
+        mu[i] = h[i] / l[i]
+        z[i] = (alpha[i] - h[i-1]*z[i-1]) / l[i]
+    
+    l[n] = 1
+    z[n] = 0
+    c = np.zeros(n+1)
+    b = np.zeros(n)
+    d = np.zeros(n)
+    a = y.copy()
+    
+    for j in range(n-1, -1, -1):
+        c[j] = z[j] - mu[j]*c[j+1]
+        b[j] = (y[j+1] - y[j])/h[j] - h[j]*(c[j+1] + 2*c[j])/3
+        d[j] = (c[j+1] - c[j]) / (3*h[j])
+    
+    # Evaluar en xi
+    for i in range(n):
+        if x[i] <= xi <= x[i+1]:
+            dx = xi - x[i]
+            return a[i] + b[i]*dx + c[i]*dx**2 + d[i]*dx**3
+    return y[-1] # Fallback
